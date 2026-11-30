@@ -1,6 +1,6 @@
 package com.cura.common.controller;
 
-import com.cura.auth.security.JwtAuthenticationFilter;
+import com.cura.auth.security.JwtTokenProvider;
 import com.cura.common.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +33,7 @@ class StatusControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private JwtAuthenticationFilter jwtAuthFilter;
+    private JwtTokenProvider jwtTokenProvider; // real JwtAuthenticationFilter runs; token parsing is mocked
 
     @Test
     void getStatus_returnsOkWithUpStatus() throws Exception {

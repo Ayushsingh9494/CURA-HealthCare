@@ -1,6 +1,6 @@
 # CURA — Progress Log
 
-## Current Phase: Milestone 2 Complete ✅
+## Current Phase: Milestone 3 Complete ✅
 
 ---
 
@@ -11,7 +11,7 @@
 | M0 — Documentation & Architecture | ✅ Complete | 2026-10-26 | 2026-10-26 |
 | M1 — Foundation | ✅ Implemented and tested | 2026-10-26 | 2026-10-26 |
 | M2 — Authentication | ✅ Implemented and tested | 2026-10-26 | 2026-10-26 |
-| M3 — Doctor & Appointments | ⏳ Planned | — | — |
+| M3 — Doctor & Appointments | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M4 — Medical Records | ⏳ Planned | — | — |
 | M5 — Prescriptions & OCR | ⏳ Planned | — | — |
 | M6 — Medication Reminders | ⏳ Planned | — | — |
@@ -19,6 +19,42 @@
 | M8 — Emergency SOS | ⏳ Planned | — | — |
 | M9 — Video Consultations | ⏳ Planned | — | — |
 | M10 — Integration & Demo | ⏳ Planned | — | — |
+
+---
+
+## M3 — Doctor Directory & Appointments (2026-12-01)
+
+### What changed
+- Flyway `V2__create_hospitals_and_doctors.sql`: `hospitals` (lat/long columns), `doctors`; seeds 4 synthetic hospitals and
+  5 synthetic doctor accounts (password `Doctor@1234`) across Cardiology, Dermatology, Neurology, General Medicine.
+- Flyway `V3__create_appointments.sql`: `availability_slots`, `appointments`; partial unique index
+  `uq_appointments_active_slot`; seeds 6 slots/day x 7 days per doctor (10:00-13:00 IST, relative to migration date).
+- Backend `com.cura.doctor`: `Hospital`, `Doctor`, Specification-based directory search, `DoctorController`.
+- Backend `com.cura.appointment`: `AvailabilitySlot`, `Appointment`, `SlotType`, `AppointmentStatus`,
+  `findByIdWithLock` (`PESSIMISTIC_WRITE`), `AppointmentService` (book / cancel / list / get / open slots),
+  `AppointmentController`, `SlotController`.
+- `GlobalExceptionHandler`: 400 for `ConstraintViolationException`, type mismatches and malformed JSON; 403 (not 500)
+  for Spring Security `@PreAuthorize` denials.
+- `ClockConfig`: injectable UTC `Clock` for time-dependent logic.
+- Frontend: `/doctors` directory (name search, specialization + video filters), `/doctors/:id` profile + slot picker +
+  booking modal (handles 409), `/appointments` list with status badges and cancel; Navbar links.
+
+### Tests
+- 65 backend tests pass (`mvn test`): `AppointmentServiceTest` (21), `DoctorServiceTest` (6),
+  `AppointmentControllerTest` (13), `DoctorControllerTest` (7) + existing M1/M2 suites.
+- Manual end-to-end smoke test on PostgreSQL 18: two patients booking the same slot concurrently -> one 201, one 409;
+  cancel -> slot freed -> rebooked by the other patient (201). Smoke data was deleted afterwards.
+- Frontend `npm run build` passes. No Selenium/E2E tests yet.
+
+### Test-infrastructure fixes (affect M2 tests too)
+- `pom.xml`: `byte-buddy.version` overridden to 1.17.7 — Boot 3.3.5's Byte Buddy cannot mock concrete classes on JDK 24,
+  so `AuthServiceTest` and every `@WebMvcTest` failed on this machine.
+- Controller tests now `@MockBean JwtTokenProvider` instead of `@MockBean JwtAuthenticationFilter`: a mocked filter
+  silently swallowed every request (200 + empty body), so the M2 controller tests could not pass as written.
+
+### Known limitations
+- New appointments are `PENDING`; there is no doctor confirm/complete endpoint yet.
+- Seeded slots are relative to the migration date and will expire; doctor slot creation is not implemented.
 
 ---
 
@@ -64,11 +100,11 @@
 | JWT access + refresh tokens | auth | Implemented and tested |
 | Role-based authorization | auth | Implemented and tested |
 | User profile management | user | Implemented and tested |
-| Doctor directory with search | doctor | Planned |
-| Hospital management | doctor | Planned |
-| Availability slot management | appointment | Planned |
-| Appointment booking (conflict-safe) | appointment | Planned |
-| Appointment cancellation | appointment | Planned |
+| Doctor directory with search | doctor | Implemented and tested |
+| Hospital management | doctor | Partially implemented (read-only listing; no admin CRUD) |
+| Availability slot management | appointment | Partially implemented (seeded slots + listing; doctor slot CRUD planned) |
+| Appointment booking (conflict-safe) | appointment | Implemented and tested |
+| Appointment cancellation | appointment | Implemented and tested |
 | Medical record creation | emr | Planned |
 | File upload (lab reports, imaging) | emr | Planned |
 | Record access controls | emr | Planned |

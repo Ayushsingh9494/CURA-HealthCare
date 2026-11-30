@@ -4,7 +4,7 @@ import com.cura.auth.dto.LoginRequest;
 import com.cura.auth.dto.RefreshTokenRequest;
 import com.cura.auth.dto.RegisterRequest;
 import com.cura.auth.dto.TokenResponse;
-import com.cura.auth.security.JwtAuthenticationFilter;
+import com.cura.auth.security.JwtTokenProvider;
 import com.cura.auth.security.UserPrincipal;
 import com.cura.auth.service.AuthService;
 import com.cura.common.config.SecurityConfig;
@@ -47,7 +47,7 @@ class AuthControllerTest {
     private AuthService authService;
 
     @MockBean
-    private JwtAuthenticationFilter jwtAuthFilter;
+    private JwtTokenProvider jwtTokenProvider; // real JwtAuthenticationFilter runs; token parsing is mocked
 
     @Test
     void register_withValidPayload_returns201() throws Exception {

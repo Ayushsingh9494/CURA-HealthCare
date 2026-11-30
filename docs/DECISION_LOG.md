@@ -137,6 +137,37 @@ Spring Boot 3.x supports Java 21 (LTS) officially; Java 24 works but is not yet 
 
 ---
 
+## DL-09 | 2026-12-01 | IMPLEMENTED (M3) — review requested
+### Appointment-slot uniqueness: partial unique index instead of `UNIQUE(slot_id)`
+
+**Problem**: The M3 brief specified `appointments.slot_id UNIQUE`. With that constraint a cancelled appointment keeps
+holding the slot id, so a slot freed by cancellation could never be booked again (the INSERT would violate the constraint).
+**Decision**: `CREATE UNIQUE INDEX uq_appointments_active_slot ON appointments(slot_id) WHERE status <> 'CANCELLED'`.
+Cancelled rows keep their history; at most one active appointment per slot is still enforced by the database.
+JPA maps `Appointment.slot` as `@ManyToOne`.
+**Rationale**: Defence in depth — the pessimistic lock serialises bookings, and the index guarantees correctness
+even if a code path ever bypasses the lock. `DataIntegrityViolationException` is translated to 409.
+
+---
+
+## DL-10 | 2026-12-01 | IMPLEMENTED (M3) — review requested
+### Hospital location: latitude/longitude columns (PostGIS deferred)
+
+**Decision**: Per the M3 brief, `hospitals` uses `latitude`/`longitude DOUBLE PRECISION` with range CHECKs instead of the
+`GEOGRAPHY(POINT)` column in DATABASE_SCHEMA.md. DL-07 (PostGIS timing) remains open; a later migration can add a
+geography column for M8 proximity search.
+
+---
+
+## DL-11 | 2026-12-01 | IMPLEMENTED (M3) — review requested
+### Byte Buddy override for JDK 24 test runs
+
+**Decision**: `<byte-buddy.version>1.17.7</byte-buddy.version>` in `pom.xml`. The project targets Java 21 bytecode, but the
+only installed JDK is 24; Boot 3.3.5's Byte Buddy 1.14.x cannot instrument classes on JDK 24, which broke Mockito.
+Remove the override when upgrading to a Boot version that manages Byte Buddy >= 1.17 (or when building on JDK 21).
+
+---
+
 ## Resolved Decisions
 
 *(None yet — all are awaiting initial approval.)*

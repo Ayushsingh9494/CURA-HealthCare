@@ -6,6 +6,9 @@ import ProtectedRoute from './components/layout/ProtectedRoute'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import PatientDashboard from './pages/dashboard/PatientDashboard'
+import DoctorDirectoryPage from './pages/doctors/DoctorDirectoryPage'
+import DoctorDetailPage from './pages/doctors/DoctorDetailPage'
+import MyAppointmentsPage from './pages/appointments/MyAppointmentsPage'
 import { useAuthStore } from './store/authStore'
 
 function LandingHome() {
@@ -119,7 +122,7 @@ function LandingHome() {
 
         {/* ── Milestone marker ── */}
         <p className="text-center text-primary-400 text-xs mt-6">
-          Milestone 2 — Authentication & JWT Active
+          Milestone 3 — Doctor Directory & Appointments
         </p>
       </div>
     </div>
@@ -138,6 +141,11 @@ function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<PatientDashboard />} />
+              <Route path="/doctors" element={<DoctorDirectoryPage />} />
+              <Route path="/doctors/:id" element={<DoctorDetailPage />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['PATIENT', 'DOCTOR']} />}>
+              <Route path="/appointments" element={<MyAppointmentsPage />} />
             </Route>
             <Route path="*" element={<LandingHome />} />
           </Routes>

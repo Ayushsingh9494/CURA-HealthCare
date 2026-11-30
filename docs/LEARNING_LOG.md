@@ -125,4 +125,28 @@ Write your answers before asking for the solution.
 
 ---
 
+## M3 — Doctor Directory & Appointments
+
+### Key Concepts
+1. **Pessimistic locking (`SELECT ... FOR UPDATE`)**: `@Lock(LockModeType.PESSIMISTIC_WRITE)` makes PostgreSQL lock the
+   slot row until the transaction ends. A second booking transaction blocks on the lock, then reads `is_booked = true`
+   and is rejected with 409 — no check-then-act race.
+2. **Partial unique indexes**: `UNIQUE ... WHERE status <> 'CANCELLED'` enforces "one active appointment per slot"
+   while keeping cancelled history rows.
+3. **JPA Specifications**: optional filters composed with `Specification.and(...)` avoid untyped-NULL parameter problems
+   in `(:p IS NULL OR ...)` JPQL on PostgreSQL.
+4. **`@EntityGraph`**: fetches associations (doctor -> user -> profile -> hospital) in one query, avoiding N+1 queries
+   and `LazyInitializationException` with `open-in-view: false`.
+5. **Injectable `Clock`**: time-dependent rules ("cannot book a slot that already started") become deterministic in tests.
+6. **React Query invalidation**: after booking/cancelling, `['appointments']` and `['slots', doctorId]` are invalidated
+   so lists refresh; a 409 also refreshes the slot picker.
+
+### Viva-Style Questions
+1. *Why is checking `is_booked` and then updating it unsafe without a lock? Describe the interleaving that double-books.*
+2. *Why does the cancel path lock the appointment row as well as the slot row?*
+3. *Optimistic (`@Version`) vs. pessimistic locking — which suits slot booking and why?*
+4. *Why can't `appointments.slot_id` simply be `UNIQUE` if cancelled slots must be re-bookable?*
+
+---
+
 *This log is updated after each milestone. Answers to exercises are not written until you attempt them.*

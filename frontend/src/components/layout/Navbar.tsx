@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { logoutUser } from '../../api/auth'
 
@@ -24,6 +24,35 @@ export default function Navbar() {
             <span className="text-[10px] uppercase font-semibold text-primary-600 tracking-wider">Health Platform</span>
           </div>
         </Link>
+
+        {isAuthenticated && (
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Main">
+            {[
+              { to: '/dashboard', label: 'Dashboard', show: true },
+              { to: '/doctors', label: 'Doctors', show: true },
+              {
+                to: '/appointments',
+                label: user?.role === 'DOCTOR' ? 'Schedule' : 'Appointments',
+                show: user?.role === 'PATIENT' || user?.role === 'DOCTOR',
+              },
+            ]
+              .filter((l) => l.show)
+              .map((l) => (
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  end={l.to !== '/doctors'}
+                  className={({ isActive }) =>
+                    `px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors ${
+                      isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-600 hover:text-primary-600'
+                    }`
+                  }
+                >
+                  {l.label}
+                </NavLink>
+              ))}
+          </nav>
+        )}
 
         <div className="flex items-center gap-4">
           {isAuthenticated ? (

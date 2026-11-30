@@ -77,48 +77,78 @@ Response `200`: Same as register response.
 
 ## Doctor Endpoints
 
-| Method | Path | Auth | Roles | Description |
-|--------|------|:---:|-------|-------------|
-| GET  | `/doctors` | ✓ | Any | List doctors (filterable) |
-| GET  | `/doctors/{id}` | ✓ | Any | Get doctor detail |
-| GET  | `/doctors/{id}/slots` | ✓ | Any | Get available slots |
-| POST | `/doctors/{id}/slots` | ✓ | DOCTOR | Create availability slots |
-| DELETE | `/doctors/slots/{slotId}` | ✓ | DOCTOR | Remove unbooked slot |
-| PUT  | `/doctors/{id}` | ✓ | DOCTOR, ADMIN | Update doctor profile |
+| Method | Path | Auth | Roles | Status | Description |
+|--------|------|:---:|-------|--------|-------------|
+| GET  | `/doctors` | ✓ | Any | Implemented (M3) | List doctors (filterable) |
+| GET  | `/doctors/{id}` | ✓ | Any | Implemented (M3) | Get doctor detail |
+| GET  | `/doctors/{id}/slots` | ✓ | Any | Implemented (M3) | Unbooked slots that have not started, earliest first |
+| GET  | `/hospitals` | ✓ | Any | Implemented (M3) | List hospitals (alphabetical) |
+| POST | `/doctors/{id}/slots` | ✓ | DOCTOR | Planned | Create availability slots |
+| DELETE | `/doctors/slots/{slotId}` | ✓ | DOCTOR | Planned | Remove unbooked slot |
+| PUT  | `/doctors/{id}` | ✓ | DOCTOR, ADMIN | Planned | Update doctor profile |
 
-### GET /doctors — Query Params
+### GET /doctors — Query Params (all optional)
 | Param | Type | Example | Description |
 |-------|------|---------|-------------|
-| `specialization` | string | `Cardiology` | Filter by specialization |
-| `hospitalId` | long | `2` | Filter by hospital |
-| `acceptsVideo` | boolean | `true` | Filter by video availability |
-| `page` | int | `0` | Pagination (0-indexed) |
-| `size` | int | `10` | Page size |
+| `name` | string (max 100) | `mehta` | Case-insensitive substring of "First Last" |
+| `specialization` | string (max 100) | `Cardiology` | Case-insensitive exact match |
+| `hospitalId` | long (> 0) | `2` | Filter by hospital |
+| `video` | boolean | `true` | Filter by video-consultation support |
+| `available` | boolean | `true` | Filter by "accepting bookings" |
+
+Pagination is not implemented yet (directory is small); results are sorted by specialization, then id.
+
+Doctor object:
+```json
+{ "id": 1, "userId": 2, "firstName": "Arjun", "lastName": "Mehta", "fullName": "Dr. Arjun Mehta",
+  "specialization": "Cardiology", "yearsOfExperience": 14, "consultationFee": 1200.00, "bio": "...",
+  "medicalLicenseNo": "SYN-CARD-0001", "acceptsVideoConsultation": true, "available": true,
+  "hospital": { "id": 3, "name": "...", "address": "...", "latitude": 28.627, "longitude": 77.3727,
+                "phone": "...", "email": "...", "emergencyCapable": true } }
+```
+
+Slot object: `{ "id": 127, "doctorId": 1, "startTime": "2026-12-01T04:30:00Z", "endTime": "...", "slotType": "IN_PERSON|VIDEO", "booked": false }`
 
 ---
 
 ## Appointment Endpoints
 
-| Method | Path | Auth | Roles | Description |
-|--------|------|:---:|-------|-------------|
-| GET  | `/appointments` | ✓ | PATIENT, DOCTOR | List own appointments |
-| POST | `/appointments` | ✓ | PATIENT | Book an appointment |
-| GET  | `/appointments/{id}` | ✓ | Owner, DOCTOR, ADMIN | Get appointment detail |
-| PUT  | `/appointments/{id}/cancel` | ✓ | Owner, DOCTOR | Cancel appointment |
-| PUT  | `/appointments/{id}/complete` | ✓ | DOCTOR | Mark completed |
-| PUT  | `/appointments/{id}/doctor-notes` | ✓ | DOCTOR | Add doctor notes |
+| Method | Path | Auth | Roles | Status | Description |
+|--------|------|:---:|-------|--------|-------------|
+| GET  | `/appointments` | ✓ | PATIENT, DOCTOR | Implemented (M3) | Patient: own bookings. Doctor: own schedule |
+| POST | `/appointments` | ✓ | PATIENT | Implemented (M3) | Book an appointment (conflict-safe) |
+| GET  | `/appointments/{id}` | ✓ | PATIENT, DOCTOR (participant only) | Implemented (M3) | Get appointment detail |
+| PUT  | `/appointments/{id}/cancel` | ✓ | PATIENT, DOCTOR (participant only) | Implemented (M3) | Cancel and free the slot |
+| PUT  | `/appointments/{id}/complete` | ✓ | DOCTOR | Planned | Mark completed |
+| PUT  | `/appointments/{id}/doctor-notes` | ✓ | DOCTOR | Planned | Add doctor notes |
 
 ### POST /appointments
-Request:
+Request (doctor and appointment type are derived from the slot server-side, never trusted from the client):
 ```json
-{
-  "doctorId": 3,
-  "slotId": 17,
-  "appointmentType": "IN_PERSON",
-  "reason": "Chest pain follow-up"
-}
+{ "slotId": 17, "reason": "Chest pain follow-up", "patientNotes": "optional, max 2000 chars" }
 ```
-Response `201`: Appointment object.
+Responses:
+- `201` — Appointment object, `status = PENDING`. VIDEO slots get a simulated `videoRoomId` (`sim-room-...`).
+- `400` — `VALIDATION_FAILED` (missing/invalid `slotId`, oversize text)
+- `403` — caller is not a PATIENT
+- `404` — slot does not exist
+- `409` — `CONFLICT`: slot already booked (including losing a concurrent race)
+- `422` — slot already started, or doctor not accepting bookings
+
+### PUT /appointments/{id}/cancel
+- `200` — Appointment object with `status = CANCELLED`; the slot is released (`is_booked = false`) and can be booked again.
+- `403` — caller is neither the appointment's patient nor its doctor
+- `404` — appointment does not exist
+- `422` — appointment is already CANCELLED / COMPLETED / NO_SHOW
+
+Appointment object:
+```json
+{ "id": 1, "patientId": 7, "patientName": "Priya Sharma", "doctorId": 1, "doctorName": "Dr. Arjun Mehta",
+  "specialization": "Cardiology", "hospitalName": "...", "slotId": 127,
+  "startTime": "2026-12-01T04:30:00Z", "endTime": "2026-12-01T05:00:00Z",
+  "appointmentType": "IN_PERSON", "status": "PENDING", "reason": "...", "patientNotes": null,
+  "doctorNotes": null, "videoRoomId": null, "createdAt": "...", "updatedAt": "..." }
+```
 
 ---
 
