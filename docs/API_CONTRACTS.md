@@ -232,14 +232,34 @@ Only PDF, PNG and JPEG up to 10 MB; the type is verified from the file's leading
 
 ## Prescription Endpoints
 
+All prescription endpoints are **Implemented (M5)** and audited. "Record doctor" = the doctor who wrote the record.
+
 | Method | Path | Auth | Roles | Description |
 |--------|------|:---:|-------|-------------|
-| POST | `/prescriptions` | ✓ | DOCTOR | Create prescription (with optional image) |
-| GET  | `/prescriptions/{id}` | ✓ | Owner patient, DOCTOR, ADMIN | Get prescription |
-| POST | `/prescriptions/{id}/ocr` | ✓ | DOCTOR | Trigger OCR on uploaded image |
-| PUT  | `/prescriptions/{id}/verify` | ✓ | DOCTOR | Verify/flag extracted items |
-| GET  | `/prescriptions/{id}/items` | ✓ | Owner, DOCTOR | Get prescription line items |
-| PUT  | `/prescriptions/{id}/items/{itemId}` | ✓ | DOCTOR | Correct an extracted item |
+| POST | `/prescriptions` | ✓ | Record doctor | Multipart: `recordId`, optional `notes`, optional `image` (PDF/PNG/JPEG ≤ 10 MB, stored once) |
+| GET  | `/prescriptions` | ✓ | PATIENT, DOCTOR, ADMIN | `?recordId=` for a record (anyone who can read it); without it a patient's own / a doctor's prescriptions |
+| GET  | `/prescriptions/{id}` | ✓ | Readers of the record | Includes items; patients get `itemsHidden=true` until VERIFIED |
+| GET  | `/prescriptions/{id}/image` | ✓ | Readers of the record | Original image, `inline`, `no-store` |
+| POST | `/prescriptions/{id}/ocr` | ✓ | Record doctor | Run OCR (only when NOT_REQUESTED or FAILED) |
+| POST | `/prescriptions/{id}/items` | ✓ | Record doctor | Add a manual line (counts as reviewed) |
+| PUT  | `/prescriptions/{id}/items/{itemId}` | ✓ | Record doctor | Correct / confirm / exclude a line; marks it reviewed |
+| PUT  | `/prescriptions/{id}/verify` | ✓ | Record doctor | `{ "status": "VERIFIED" | "FLAGGED", "notes": "..." }` |
+
+The planned `GET /prescriptions/{id}/items` is folded into `GET /prescriptions/{id}`.
+
+### POST /prescriptions/{id}/ocr
+- `200` with `ocrStatus = COMPLETED` and proposed items (`source=OCR`, `confidence` 0–100, `confidenceFlagged` when below
+  `cura.ai.ocr.confidence-threshold`, default 0.75), **or** `200` with `ocrStatus = FAILED` and a safe `ocrError`
+  (provider failures are a normal outcome the doctor can retry, not an HTTP error)
+- `403` not the record doctor · `409` OCR already running · `422` no image, OCR already completed, or VERIFIED
+
+### PUT /prescriptions/{id}/verify
+- `VERIFIED`: requires ≥ 1 included line and no unreviewed low-confidence line; locks the prescription
+- `FLAGGED`: requires `notes`; prescription stays editable
+- `422` with a message such as `"Review 1 low-confidence item before verifying"` when not allowed
+
+Item object: `id, medicineName, genericName, dosage, frequency, duration, instructions, source (OCR|MANUAL),
+confidence, confidenceFlagged, extractedText (immutable OCR snapshot), reviewed, excluded, reviewedByName, reviewedAt`.
 
 ---
 

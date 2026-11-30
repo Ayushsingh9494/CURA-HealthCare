@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { downloadAttachment, fetchAttachments, fetchRecord, updateRecord, uploadAttachment } from '../../api/records'
 import { useAuthStore } from '../../store/authStore'
 import RecordForm from '../../components/records/RecordForm'
+import RecordPrescriptions from '../../components/prescriptions/RecordPrescriptions'
 import { ATTACHMENT_TYPE_LABELS, type AttachmentType, type RecordAttachment } from '../../types/record'
 import { apiErrorMessage, formatDateTime } from '../../lib/format'
 
@@ -158,6 +159,8 @@ export default function RecordDetailPage() {
           </dl>
         )}
       </section>
+
+      <RecordPrescriptions recordId={record.id} canCreate={isAuthor} />
 
       <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
         <h2 className="font-bold text-slate-900">Attachments</h2>

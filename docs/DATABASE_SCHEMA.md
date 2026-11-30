@@ -198,7 +198,10 @@ CREATE TABLE record_attachments (
 CREATE INDEX idx_attachments_record_id ON record_attachments(record_id);
 ```
 
-### V5__create_prescriptions.sql
+> **As implemented (M5)**: shipped as `V7__create_prescriptions.sql` with extra review/audit columns and an
+> immutability trigger on `original_image_path`. See DL-14 in DECISION_LOG.md.
+
+### V5__create_prescriptions.sql (planned; shipped as V7)
 ```sql
 CREATE TABLE prescriptions (
     id                   BIGSERIAL    PRIMARY KEY,

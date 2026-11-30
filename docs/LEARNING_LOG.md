@@ -183,4 +183,25 @@ Write your answers before asking for the solution.
 
 ---
 
+## M5 — Prescriptions & OCR
+
+### Key Concepts
+1. **Human-in-the-loop AI**: OCR output is stored as unverified proposals; only an explicit doctor action makes it final.
+2. **Strategy pattern + conditional beans**: `OcrProvider` with `@ConditionalOnProperty` swaps mock/Gemini by config.
+3. **Short transactions around slow I/O**: `TransactionTemplate` claims (PROCESSING), calls the AI outside any
+   transaction, then stores the result — no DB lock is held during a network call.
+4. **Defence in depth for immutability**: JPA `updatable = false` plus a PostgreSQL trigger.
+5. **Structured LLM output**: Gemini `responseSchema` + `responseMimeType: application/json`, then defensive parsing
+   (clamp confidence, drop blank names, map failures to a safe message).
+6. **Testing HTTP clients without the network**: `MockRestServiceServer` bound to a `RestClient.Builder`.
+
+### Viva-Style Questions
+1. *Why is a COMPLETED OCR result never re-run, and how does the doctor fix a wrong line instead?*
+2. *Why is the AI call made outside the database transaction? What could go wrong if it were inside?*
+3. *Why keep `extracted_text` after a correction? Who benefits from it?*
+4. *Why are patients shown nothing until verification, rather than the AI proposals with a warning?*
+5. *Is a model's self-reported confidence a probability? How would you calibrate the threshold?*
+
+---
+
 *This log is updated after each milestone. Answers to exercises are not written until you attempt them.*

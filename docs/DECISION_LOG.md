@@ -40,7 +40,7 @@ Format: `DL-{n} | Date | Status | Decision`
 
 ---
 
-## DL-03 | 2026-10-26 | AWAITING APPROVAL
+## DL-03 | 2026-10-26 | APPROVED 2026-12-01 (mock default, Gemini opt-in)
 ### OCR Provider: Gemini Vision vs. Tesseract vs. Google Cloud Vision
 
 **Options**:
@@ -201,6 +201,23 @@ Remove the override when upgrading to a Boot version that manages Byte Buddy >= 
   `V6` (planned as V9 with consent records; consent is deferred). `audit_logs.ip_address` is `VARCHAR(45)` not `INET`
   and `additional_data JSONB` is replaced by an `outcome` column — both keep Hibernate `validate` and the H2 test
   profile working. `medical_records.title` was added for list views.
+
+---
+
+## DL-14 | 2026-12-01 | IMPLEMENTED (M5) — review requested
+### Prescription verification model
+
+**Decisions**:
+- Provider chosen by property (`cura.ai.provider`, `@ConditionalOnProperty`) rather than `@Profile("test")`, so the
+  mock is also the default for local demos; Gemini needs `AI_PROVIDER=gemini` and `GEMINI_API_KEY`.
+- Only the record's authoring doctor may create, OCR, correct and verify; readers of the record may read.
+- Patients see no medicine lines until VERIFIED, and never see excluded lines.
+- OCR runs only from NOT_REQUESTED or FAILED; a COMPLETED result is never overwritten (doctor corrects instead).
+- A provider failure is returned as `200` with `ocrStatus=FAILED` (expected outcome), not a 5xx.
+- Gemini confidence is the model's self-reported estimate (not calibrated); threshold configurable (default 0.75).
+- Schema deviations from DATABASE_SCHEMA.md: shipped as `V7`; `ocr_status` uses NOT_REQUESTED instead of PENDING;
+  added image metadata, `ocr_provider`, `ocr_error`, item `source`, `confidence`, `extracted_text`, `is_reviewed`,
+  `is_excluded`, `reviewed_by/at`; immutability trigger.
 
 ---
 

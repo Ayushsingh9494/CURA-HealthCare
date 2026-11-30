@@ -1,6 +1,6 @@
 # CURA — Progress Log
 
-## Current Phase: Milestone 4 Complete ✅
+## Current Phase: Milestone 5 Complete ✅
 
 ---
 
@@ -13,12 +13,59 @@
 | M2 — Authentication | ✅ Implemented and tested | 2026-10-26 | 2026-10-26 |
 | M3 — Doctor & Appointments | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M4 — Medical Records | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
-| M5 — Prescriptions & OCR | ⏳ Planned | — | — |
+| M5 — Prescriptions & OCR | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M6 — Medication Reminders | ⏳ Planned | — | — |
 | M7 — Triage | ⏳ Planned | — | — |
 | M8 — Emergency SOS | ⏳ Planned | — | — |
 | M9 — Video Consultations | ⏳ Planned | — | — |
 | M10 — Integration & Demo | ⏳ Planned | — | — |
+
+---
+
+## M5 — Prescriptions & OCR (2026-12-01)
+
+Owner approved M5 with the mock OCR provider as default and Gemini as an opt-in option (DL-03).
+
+### What changed
+- Flyway `V7__create_prescriptions.sql`: `prescriptions`, `prescription_items`; trigger
+  `trg_prescription_image_immutable` rejects any change to `original_image_path` once set (verified with direct SQL).
+- `com.cura.prescription.ocr`: `OcrProvider` interface; `MockOcrProvider` (default, deterministic, one low-confidence
+  line); `GeminiOcrProvider` (`AI_PROVIDER=gemini` + `GEMINI_API_KEY`; REST `generateContent` with a JSON response
+  schema, timeouts, no logging of image/text/key). Default model changed to `gemini-2.5-flash` (1.5 is retired).
+- `PrescriptionService`: create (optional image, stored once), read/list, manual lines, corrections, verification.
+  `PrescriptionOcrService`: claim -> provider call outside any transaction -> store result (COMPLETED / FAILED).
+- `GenericNameLookup`: small synthetic brand -> generic dictionary (handles strengths and OCR "5OO").
+- `UploadValidator` (common): signature-based PDF/PNG/JPEG checks shared by attachments and prescription images.
+- Frontend: "Prescriptions" section on the record page (create with optional image), `/prescriptions/:id`
+  (image preview, Read with OCR, flagged lines highlighted, Looks correct / Correct / Exclude, add line,
+  Verify / Flag). Patients see "being reviewed" until VERIFIED, then only included lines.
+
+### Safety rules (AGENTS.md "never silently modify a prescription", "preserve original images")
+| Rule | Enforcement |
+|------|-------------|
+| Original image never replaced | entity columns `updatable = false` + DB trigger |
+| OCR is only a proposal | items start unreviewed; status stays UNVERIFIED until the doctor's explicit `PUT /verify` |
+| Low-confidence lines checked | `VERIFIED` refused (422) while any flagged line is unreviewed; Verify button disabled in UI |
+| Corrections are traceable | `extracted_text` snapshot is immutable; `reviewed_by`/`reviewed_at`; every change audited |
+| Verified = locked | further OCR / item / verify calls return 422 |
+| Patients never see unverified AI output | items and raw text withheld until VERIFIED; excluded lines never shown to patients |
+
+### Tests
+- 230 backend tests pass (`mvn test`), 60 new: `PrescriptionServiceTest` (24), `PrescriptionOcrServiceTest` (8),
+  `GeminiOcrProviderTest` (6, mocked HTTP — no network/key), `GenericNameLookupTest` (5),
+  `PrescriptionControllerTest` (17).
+- Browser end-to-end review in headless Edge against the real backend + PostgreSQL: 22/22 checks (create with image,
+  OCR, flagged review, correction keeps original reading, manual + excluded lines, verify locks, patient visibility,
+  other patient denied, admin read). Review data was deleted afterwards; the owner's own data was left untouched.
+
+### Fixes found during the review
+- Excluded lines were visible to patients after verification -> now hidden from patients only.
+- The image preview fetched twice under React StrictMode (two audited downloads per view) -> fetched via React Query.
+
+### Known limitations
+- Gemini has not been exercised against the live API (no key configured); only mocked HTTP tests.
+- OCR runs synchronously in the request; a crash mid-OCR would leave the status PROCESSING (no recovery job yet).
+- Generic-name data is a 20-brand synthetic sample, not a drug database.
 
 ---
 
@@ -171,10 +218,10 @@ All M4 criteria in `IMPLEMENTATION_ROADMAP.md` are met.
 | File upload (lab reports, imaging) | emr | Implemented and tested |
 | Record access controls | emr | Implemented and tested |
 | Audit logging | audit | Implemented and tested (EMR operations) |
-| Prescription image upload | prescription | Planned |
-| OCR extraction (Gemini) | prescription | Planned |
-| Doctor verification workflow | prescription | Planned |
-| Generic medicine comparison | prescription | Planned |
+| Prescription image upload | prescription | Implemented and tested |
+| OCR extraction (Gemini) | prescription | Mocked or simulated (mock default; Gemini implemented, tested with mocked HTTP only) |
+| Doctor verification workflow | prescription | Implemented and tested |
+| Generic medicine comparison | prescription | Partially implemented (generic name lookup from a small synthetic list) |
 | Medication reminders | medication | Planned |
 | Mock notification delivery | notification | Planned |
 | Deterministic red-flag rules | triage | Planned |

@@ -8,7 +8,7 @@
 | M2 | Authentication | JWT auth, roles, Spring Security, user profiles | Planned |
 | M3 | Doctor & Appointments | Doctor directory, slots, booking, conflict prevention | Planned |
 | M4 | Medical Records | EMR creation, file uploads, access controls, audit logging | Implemented and tested |
-| M5 | Prescriptions & OCR | Image upload, Gemini OCR, structured extraction, verification workflow | Planned |
+| M5 | Prescriptions & OCR | Image upload, Gemini OCR, structured extraction, verification workflow | Implemented and tested |
 | M6 | Medication Reminders | Reminder CRUD, scheduling, mock notification delivery | Planned |
 | M7 | Triage | Symptom intake, deterministic red-flag rules, optional AI guidance | Planned |
 | M8 | Emergency SOS | SOS endpoint, PostGIS responder proximity, assignment, simulated dispatch | Planned |
@@ -118,16 +118,16 @@ CURA/
 **Goal**: Prescription images are uploaded, AI-extracted, human-verified, and never silently mutated.
 
 ### Acceptance Criteria
-- [ ] Prescription image uploaded and stored; `original_image_path` is immutable after save.
-- [ ] `POST /api/v1/prescriptions/{id}/ocr` calls `OcrProvider` (Gemini or Mock based on profile).
-- [ ] OCR result populates `prescription_items` with `is_confidence_flagged = true` where confidence is low.
-- [ ] Low-confidence items are surfaced to the verifying doctor in the UI.
-- [ ] `PUT /api/v1/prescriptions/{id}/verify` sets `verification_status` to `VERIFIED` or `FLAGGED`.
-- [ ] A prescription item cannot be auto-committed without a doctor's explicit verification action.
-- [ ] Generic name lookup populates `generic_name` on each item.
-- [ ] `MockOcrProvider` returns predictable test data; selected via `@Profile("test")`.
-- [ ] Tests: OCR failure path, low-confidence flagging, verification workflow.
-- [ ] Flyway migration `V5` completed.
+- [x] Prescription image uploaded and stored; `original_image_path` is immutable after save.
+- [x] `POST /api/v1/prescriptions/{id}/ocr` calls `OcrProvider` (Gemini or Mock based on profile).
+- [x] OCR result populates `prescription_items` with `is_confidence_flagged = true` where confidence is low.
+- [x] Low-confidence items are surfaced to the verifying doctor in the UI.
+- [x] `PUT /api/v1/prescriptions/{id}/verify` sets `verification_status` to `VERIFIED` or `FLAGGED`.
+- [x] A prescription item cannot be auto-committed without a doctor's explicit verification action.
+- [x] Generic name lookup populates `generic_name` on each item.
+- [x] `MockOcrProvider` returns predictable test data; selected via `cura.ai.provider=mock` (default; see DL-14).
+- [x] Tests: OCR failure path, low-confidence flagging, verification workflow.
+- [x] Flyway migration completed (`V7__create_prescriptions.sql`).
 
 ---
 
