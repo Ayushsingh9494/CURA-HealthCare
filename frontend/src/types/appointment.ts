@@ -37,3 +37,17 @@ export interface BookAppointmentPayload {
   reason?: string
   patientNotes?: string
 }
+
+export type DoctorSettableStatus = 'CONFIRMED' | 'COMPLETED' | 'NO_SHOW'
+
+export interface UpdateStatusPayload {
+  status: DoctorSettableStatus
+  doctorNotes?: string
+}
+
+export interface CreateSlotsPayload {
+  startTime: string
+  durationMinutes: number
+  count: number
+  slotType: SlotType
+}

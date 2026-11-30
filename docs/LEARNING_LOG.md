@@ -141,11 +141,20 @@ Write your answers before asking for the solution.
 6. **React Query invalidation**: after booking/cancelling, `['appointments']` and `['slots', doctorId]` are invalidated
    so lists refresh; a 409 also refreshes the slot picker.
 
+7. **State machines in services**: the allowed appointment transitions live in one `switch` in
+   `DoctorScheduleService.updateStatus`; anything else returns 422 rather than silently changing data.
+8. **Range overlap check**: two half-open windows `[a, b)` and `[c, d)` overlap iff `a < d AND b > c` — the single
+   condition used by `existsOverlapping` before publishing slots.
+9. **`/me` resources**: deriving the doctor from the authenticated principal removes a whole class of IDOR bugs.
+
 ### Viva-Style Questions
 1. *Why is checking `is_booked` and then updating it unsafe without a lock? Describe the interleaving that double-books.*
 2. *Why does the cancel path lock the appointment row as well as the slot row?*
 3. *Optimistic (`@Version`) vs. pessimistic locking — which suits slot booking and why?*
 4. *Why can't `appointments.slot_id` simply be `UNIQUE` if cancelled slots must be re-bookable?*
+5. *Why must a doctor not be able to mark an appointment COMPLETED before it starts? Where is that enforced, and why
+   not only in the UI?*
+6. *Why does `/doctors/me/slots` exist instead of `/doctors/{id}/slots` for writes?*
 
 ---
 

@@ -83,8 +83,9 @@ Response `200`: Same as register response.
 | GET  | `/doctors/{id}` | ✓ | Any | Implemented (M3) | Get doctor detail |
 | GET  | `/doctors/{id}/slots` | ✓ | Any | Implemented (M3) | Unbooked slots that have not started, earliest first |
 | GET  | `/hospitals` | ✓ | Any | Implemented (M3) | List hospitals (alphabetical) |
-| POST | `/doctors/{id}/slots` | ✓ | DOCTOR | Planned | Create availability slots |
-| DELETE | `/doctors/slots/{slotId}` | ✓ | DOCTOR | Planned | Remove unbooked slot |
+| GET  | `/doctors/me/slots` | ✓ | DOCTOR | Implemented (M3) | Own upcoming slots, booked and open |
+| POST | `/doctors/me/slots` | ✓ | DOCTOR | Implemented (M3) | Publish consecutive availability slots |
+| DELETE | `/doctors/me/slots/{slotId}` | ✓ | DOCTOR (owner) | Implemented (M3) | Remove an open slot with no appointment history |
 | PUT  | `/doctors/{id}` | ✓ | DOCTOR, ADMIN | Planned | Update doctor profile |
 
 ### GET /doctors — Query Params (all optional)
@@ -119,8 +120,7 @@ Slot object: `{ "id": 127, "doctorId": 1, "startTime": "2026-12-01T04:30:00Z", "
 | POST | `/appointments` | ✓ | PATIENT | Implemented (M3) | Book an appointment (conflict-safe) |
 | GET  | `/appointments/{id}` | ✓ | PATIENT, DOCTOR (participant only) | Implemented (M3) | Get appointment detail |
 | PUT  | `/appointments/{id}/cancel` | ✓ | PATIENT, DOCTOR (participant only) | Implemented (M3) | Cancel and free the slot |
-| PUT  | `/appointments/{id}/complete` | ✓ | DOCTOR | Planned | Mark completed |
-| PUT  | `/appointments/{id}/doctor-notes` | ✓ | DOCTOR | Planned | Add doctor notes |
+| PUT  | `/appointments/{id}/status` | ✓ | DOCTOR (own appointment) | Implemented (M3) | Confirm / complete / no-show, optional doctor notes |
 
 ### POST /appointments
 Request (doctor and appointment type are derived from the slot server-side, never trusted from the client):
@@ -140,6 +140,38 @@ Responses:
 - `403` — caller is neither the appointment's patient nor its doctor
 - `404` — appointment does not exist
 - `422` — appointment is already CANCELLED / COMPLETED / NO_SHOW
+
+### PUT /appointments/{id}/status (doctor only)
+```json
+{ "status": "CONFIRMED", "doctorNotes": "optional, max 2000 chars" }
+```
+Allowed transitions (cancellation uses `/cancel` because it frees the slot):
+
+| From | To | When |
+|------|----|------|
+| PENDING | CONFIRMED | before the slot ends |
+| PENDING, CONFIRMED | COMPLETED, NO_SHOW | once the slot has started |
+
+- `200` — updated Appointment object
+- `400` — missing or unknown `status`
+- `403` — caller is not this appointment's doctor
+- `404` — appointment does not exist
+- `422` — transition not allowed (wrong current status, too early/late, or target PENDING/CANCELLED)
+
+### POST /doctors/me/slots (doctor only)
+```json
+{ "startTime": "2026-12-10T04:30:00Z", "durationMinutes": 30, "count": 4, "slotType": "IN_PERSON" }
+```
+Creates `count` back-to-back slots (`durationMinutes` 10–120, `count` 1–16). All-or-nothing.
+- `201` — list of created Slot objects
+- `400` — validation failure
+- `409` — the window overlaps one of the doctor's existing slots
+- `422` — start not in the future, more than 90 days ahead, or VIDEO when the doctor does not offer video
+
+### DELETE /doctors/me/slots/{slotId} (doctor only)
+- `200` — slot removed
+- `403` — slot belongs to another doctor
+- `409` — slot is booked, or has appointment history (a cancelled booking) and is kept for record integrity
 
 Appointment object:
 ```json

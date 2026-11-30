@@ -39,4 +39,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             "patient", "patient.profile", "doctor", "doctor.user", "doctor.user.profile", "doctor.hospital", "slot"})
     @Query("SELECT a FROM Appointment a WHERE a.id = :id")
     Optional<Appointment> findByIdWithDetails(@Param("id") Long id);
+
+    /** Whether any appointment (in any status, including cancelled) references the slot. */
+    boolean existsBySlotId(Long slotId);
 }

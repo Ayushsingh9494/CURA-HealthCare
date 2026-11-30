@@ -35,6 +35,7 @@ export default function Navbar() {
                 label: user?.role === 'DOCTOR' ? 'Schedule' : 'Appointments',
                 show: user?.role === 'PATIENT' || user?.role === 'DOCTOR',
               },
+              { to: '/availability', label: 'Availability', show: user?.role === 'DOCTOR' },
             ]
               .filter((l) => l.show)
               .map((l) => (

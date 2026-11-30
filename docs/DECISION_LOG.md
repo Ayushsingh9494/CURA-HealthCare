@@ -168,6 +168,20 @@ Remove the override when upgrading to a Boot version that manages Byte Buddy >= 
 
 ---
 
+## DL-12 | 2026-12-01 | IMPLEMENTED (M3) — review requested
+### Doctor-managed appointment lifecycle and slots
+
+**Decision**:
+- A single `PUT /appointments/{id}/status` endpoint (doctor only) replaces the planned separate `/complete` and
+  `/doctor-notes` endpoints. Transitions are enforced server-side: PENDING -> CONFIRMED before the slot ends;
+  PENDING/CONFIRMED -> COMPLETED/NO_SHOW only once the slot has started. Cancellation stays on `/cancel`.
+- COMPLETED/NO_SHOW are allowed directly from PENDING so an unconfirmed visit can still be closed out.
+- Doctors manage their own slots under `/doctors/me/slots` (identity from the JWT, not a path id), so a doctor can never
+  address another doctor's schedule by changing a URL.
+- A slot referenced by any appointment (even a cancelled one) cannot be deleted; appointment history is never deleted.
+
+---
+
 ## Resolved Decisions
 
 *(None yet — all are awaiting initial approval.)*

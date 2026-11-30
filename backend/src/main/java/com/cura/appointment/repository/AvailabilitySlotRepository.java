@@ -28,4 +28,14 @@ public interface AvailabilitySlotRepository extends JpaRepository<AvailabilitySl
     /** Unbooked slots for a doctor starting after {@code from}, earliest first. */
     List<AvailabilitySlot> findByDoctorIdAndBookedFalseAndStartTimeAfterOrderByStartTimeAsc(
             Long doctorId, Instant from);
+
+    /** All of a doctor's slots (booked or not) starting after {@code from}, earliest first. */
+    List<AvailabilitySlot> findByDoctorIdAndStartTimeAfterOrderByStartTimeAsc(Long doctorId, Instant from);
+
+    /** Whether any of the doctor's slots overlaps the half-open window {@code [start, end)}. */
+    @Query("SELECT COUNT(s) > 0 FROM AvailabilitySlot s "
+            + "WHERE s.doctor.id = :doctorId AND s.startTime < :end AND s.endTime > :start")
+    boolean existsOverlapping(@Param("doctorId") Long doctorId,
+                              @Param("start") Instant start,
+                              @Param("end") Instant end);
 }

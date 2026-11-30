@@ -52,9 +52,22 @@
 - Controller tests now `@MockBean JwtTokenProvider` instead of `@MockBean JwtAuthenticationFilter`: a mocked filter
   silently swallowed every request (200 + empty body), so the M2 controller tests could not pass as written.
 
+### Follow-up (2026-12-01): doctor schedule management
+- `DoctorScheduleService` + `DoctorScheduleController`:
+  - `PUT /api/v1/appointments/{id}/status`: doctor confirms, completes or marks no-show, with optional notes
+    (transition rules in DL-12).
+  - `GET/POST /api/v1/doctors/me/slots`, `DELETE /api/v1/doctors/me/slots/{slotId}`: doctors publish consecutive
+    slots (overlap -> 409) and withdraw open ones.
+- Flyway `V4__fix_admin_seed_password.sql`: the V1 admin hash did not match `Admin@1234`, so the seeded admin could
+  never sign in.
+- Frontend: Confirm / Mark completed / No-show buttons on the doctor's schedule; new doctor-only `/availability` page.
+- Tests: 100 backend tests pass, including `DoctorScheduleServiceTest` (21) and `DoctorScheduleControllerTest` (14).
+  Manual end-to-end check on PostgreSQL 18 (18 status-code checks, all as expected); smoke data deleted.
+
 ### Known limitations
-- New appointments are `PENDING`; there is no doctor confirm/complete endpoint yet.
-- Seeded slots are relative to the migration date and will expire; doctor slot creation is not implemented.
+- COMPLETED / NO_SHOW cannot be verified end-to-end without waiting for a real slot to start (covered by unit tests).
+- A slot that once held a cancelled booking cannot be deleted (kept for history).
+- No admin CRUD for hospitals or doctors yet.
 
 ---
 
@@ -102,9 +115,10 @@
 | User profile management | user | Implemented and tested |
 | Doctor directory with search | doctor | Implemented and tested |
 | Hospital management | doctor | Partially implemented (read-only listing; no admin CRUD) |
-| Availability slot management | appointment | Partially implemented (seeded slots + listing; doctor slot CRUD planned) |
+| Availability slot management | appointment | Implemented and tested |
 | Appointment booking (conflict-safe) | appointment | Implemented and tested |
 | Appointment cancellation | appointment | Implemented and tested |
+| Doctor confirm / complete / no-show | appointment | Implemented and tested |
 | Medical record creation | emr | Planned |
 | File upload (lab reports, imaging) | emr | Planned |
 | Record access controls | emr | Planned |
