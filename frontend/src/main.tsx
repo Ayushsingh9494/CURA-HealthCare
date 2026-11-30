@@ -9,13 +9,18 @@ import App from './App.tsx'
  *
  * QueryClient: TanStack Query's global cache. Configured with sensible defaults:
  * - staleTime 0: data is considered stale immediately (always refetches on mount)
- * - retry 1: failed requests are retried once before showing an error
+ * - retry: network errors and 5xx are retried once; 4xx (400/401/403/404/409/422) are never retried,
+ *   because repeating them cannot succeed and would duplicate audit entries for denied record access
  */
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 0,
-      retry: 1,
+      retry: (failureCount, error) => {
+        const status = (error as { response?: { status?: number } })?.response?.status
+        if (status !== undefined && status >= 400 && status < 500) return false
+        return failureCount < 1
+      },
     },
   },
 })
