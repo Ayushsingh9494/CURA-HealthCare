@@ -36,13 +36,14 @@ export default function Navbar() {
                 show: user?.role === 'PATIENT' || user?.role === 'DOCTOR',
               },
               { to: '/availability', label: 'Availability', show: user?.role === 'DOCTOR' },
+              { to: '/records', label: 'Records', show: user?.role === 'PATIENT' || user?.role === 'DOCTOR' },
             ]
               .filter((l) => l.show)
               .map((l) => (
                 <NavLink
                   key={l.to}
                   to={l.to}
-                  end={l.to !== '/doctors'}
+                  end={l.to !== '/doctors' && l.to !== '/records'}
                   className={({ isActive }) =>
                     `px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors ${
                       isActive ? 'bg-primary-50 text-primary-700' : 'text-slate-600 hover:text-primary-600'

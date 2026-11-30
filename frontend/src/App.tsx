@@ -10,6 +10,9 @@ import DoctorDirectoryPage from './pages/doctors/DoctorDirectoryPage'
 import DoctorDetailPage from './pages/doctors/DoctorDetailPage'
 import MyAppointmentsPage from './pages/appointments/MyAppointmentsPage'
 import ManageAvailabilityPage from './pages/appointments/ManageAvailabilityPage'
+import RecordsPage from './pages/records/RecordsPage'
+import RecordDetailPage from './pages/records/RecordDetailPage'
+import NewRecordPage from './pages/records/NewRecordPage'
 import { useAuthStore } from './store/authStore'
 
 function LandingHome() {
@@ -147,9 +150,14 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['PATIENT', 'DOCTOR']} />}>
               <Route path="/appointments" element={<MyAppointmentsPage />} />
+              <Route path="/records" element={<RecordsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={['PATIENT', 'DOCTOR', 'ADMIN']} />}>
+              <Route path="/records/:id" element={<RecordDetailPage />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['DOCTOR']} />}>
               <Route path="/availability" element={<ManageAvailabilityPage />} />
+              <Route path="/records/new" element={<NewRecordPage />} />
             </Route>
             <Route path="*" element={<LandingHome />} />
           </Routes>

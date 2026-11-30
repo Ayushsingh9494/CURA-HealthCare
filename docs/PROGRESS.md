@@ -1,6 +1,6 @@
 # CURA — Progress Log
 
-## Current Phase: Milestone 3 Complete ✅
+## Current Phase: Milestone 4 Complete ✅
 
 ---
 
@@ -12,13 +12,61 @@
 | M1 — Foundation | ✅ Implemented and tested | 2026-10-26 | 2026-10-26 |
 | M2 — Authentication | ✅ Implemented and tested | 2026-10-26 | 2026-10-26 |
 | M3 — Doctor & Appointments | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
-| M4 — Medical Records | ⏳ Planned | — | — |
+| M4 — Medical Records | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M5 — Prescriptions & OCR | ⏳ Planned | — | — |
 | M6 — Medication Reminders | ⏳ Planned | — | — |
 | M7 — Triage | ⏳ Planned | — | — |
 | M8 — Emergency SOS | ⏳ Planned | — | — |
 | M9 — Video Consultations | ⏳ Planned | — | — |
 | M10 — Integration & Demo | ⏳ Planned | — | — |
+
+---
+
+## M4 — Electronic Medical Records (2026-12-01)
+
+Owner approved M4 with local-disk file storage (DL-02).
+
+### What changed
+- Flyway `V5__create_emr.sql`: `medical_records` (adds `title`), `record_attachments` (unique storage key, size > 0).
+- Flyway `V6__create_audit_logs.sql`: `audit_logs` with an `outcome` column (SUCCESS / DENIED); see DL-13 for how this
+  differs from the planned V9 schema.
+- `com.cura.common.storage`: `FileStorageService` interface + `LocalFileStorageService` (UUID file names, path-traversal
+  guard, root at `cura.file-storage.upload-dir`, default `backend/uploads/`, gitignored).
+- `com.cura.audit`: `@Audited` annotation, `AuditAspect` (Spring AOP), `AuditService` (`REQUIRES_NEW`, never breaks the
+  request), `AuditLog`. Logs identifiers and request metadata only — never record contents.
+- `com.cura.emr`: `MedicalRecord`, `RecordAttachment`, `RecordAccessPolicy` (all access rules in one class),
+  `MedicalRecordService`, `AttachmentService` (PDF/PNG/JPEG only, verified by file signature, 10 MB),
+  `MedicalRecordController`.
+- `GlobalExceptionHandler`: 400 for missing multipart parts / parameters, 415 for unsupported Content-Type,
+  405 for unsupported HTTP methods (previously all 500).
+- Frontend: `/records` (patient: own records; doctor: records written, or `?patientId=` history), `/records/:id`
+  (details, edit for the author, attachment upload/download), `/records/new` from a confirmed/completed appointment
+  ("Write record" on the doctor's schedule); Navbar "Records".
+
+### Access rules (enforced in `RecordAccessPolicy`, details in DL-13)
+| Who | Read | Write / edit | Upload |
+|-----|------|--------------|--------|
+| Patient | Own records, incl. confidential | — | To own records |
+| Authoring doctor | Own records, incl. confidential | Create (CONFIRMED/COMPLETED appointment), edit | Yes |
+| Other doctor | Non-confidential, only with a CONFIRMED/COMPLETED appointment with the patient | — | — |
+| Admin | Non-confidential, by id (audited) | — | — |
+
+### Tests
+- 170 backend tests pass (`mvn test`), 70 new: `RecordAccessPolicyTest` (10), `MedicalRecordServiceTest` (16),
+  `AttachmentServiceTest` (11), `LocalFileStorageServiceTest` (6), `AuditAspectTest` (6),
+  `MedicalRecordControllerTest` (21).
+- Manual end-to-end check on PostgreSQL 18: 24 checks (create/read/list/edit permissions, patient A vs B, confidential
+  vs admin, disguised-executable upload rejected, download bytes identical, audit rows for SUCCESS and DENIED).
+  Smoke data, files and audit rows were deleted afterwards.
+- Frontend `npm run build` passes.
+
+### Roadmap acceptance criteria
+All M4 criteria in `IMPLEMENTATION_ROADMAP.md` are met.
+
+### Known limitations
+- Attachments cannot be deleted (clinical records are append-only in this prototype).
+- No admin UI for browsing the audit log yet (entries are in `audit_logs`).
+- Files are not encrypted at rest and not virus-scanned; acceptable only for synthetic data.
 
 ---
 
@@ -119,10 +167,10 @@
 | Appointment booking (conflict-safe) | appointment | Implemented and tested |
 | Appointment cancellation | appointment | Implemented and tested |
 | Doctor confirm / complete / no-show | appointment | Implemented and tested |
-| Medical record creation | emr | Planned |
-| File upload (lab reports, imaging) | emr | Planned |
-| Record access controls | emr | Planned |
-| Audit logging | audit | Planned |
+| Medical record creation | emr | Implemented and tested |
+| File upload (lab reports, imaging) | emr | Implemented and tested |
+| Record access controls | emr | Implemented and tested |
+| Audit logging | audit | Implemented and tested (EMR operations) |
 | Prescription image upload | prescription | Planned |
 | OCR extraction (Gemini) | prescription | Planned |
 | Doctor verification workflow | prescription | Planned |

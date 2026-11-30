@@ -7,7 +7,7 @@
 | M1 | Foundation | Spring Boot + React + PostgreSQL connected, health endpoint, Docker Compose | Planned |
 | M2 | Authentication | JWT auth, roles, Spring Security, user profiles | Planned |
 | M3 | Doctor & Appointments | Doctor directory, slots, booking, conflict prevention | Planned |
-| M4 | Medical Records | EMR creation, file uploads, access controls, audit logging | Planned |
+| M4 | Medical Records | EMR creation, file uploads, access controls, audit logging | Implemented and tested |
 | M5 | Prescriptions & OCR | Image upload, Gemini OCR, structured extraction, verification workflow | Planned |
 | M6 | Medication Reminders | Reminder CRUD, scheduling, mock notification delivery | Planned |
 | M7 | Triage | Symptom intake, deterministic red-flag rules, optional AI guidance | Planned |
@@ -101,16 +101,16 @@ CURA/
 **Goal**: Doctors can create records; patients can view their own; uploads are stored safely.
 
 ### Acceptance Criteria
-- [ ] `POST /api/v1/records` creates a medical record linked to an appointment.
-- [ ] Patients can only read their own records.
-- [ ] Doctors can only create/update records for their own patients.
-- [ ] File upload (`multipart/form-data`) stores file on disk with a UUID filename.
-- [ ] Original filename is preserved in `record_attachments`.
-- [ ] Download endpoint streams file with correct `Content-Type`.
-- [ ] Audit log entry created on every record read and write.
-- [ ] `is_confidential` flag prevents access by unauthorized doctors.
-- [ ] Tests: access control (patient A cannot read patient B's record).
-- [ ] Flyway migrations `V4` completed.
+- [x] `POST /api/v1/records` creates a medical record linked to an appointment.
+- [x] Patients can only read their own records.
+- [x] Doctors can only create/update records for their own patients.
+- [x] File upload (`multipart/form-data`) stores file on disk with a UUID filename.
+- [x] Original filename is preserved in `record_attachments`.
+- [x] Download endpoint streams file with correct `Content-Type`.
+- [x] Audit log entry created on every record read and write.
+- [x] `is_confidential` flag prevents access by unauthorized doctors.
+- [x] Tests: access control (patient A cannot read patient B's record).
+- [x] Flyway migrations completed (`V5` EMR, `V6` audit — see DL-13).
 
 ---
 

@@ -24,7 +24,7 @@ Format: `DL-{n} | Date | Status | Decision`
 
 ---
 
-## DL-02 | 2026-10-26 | AWAITING APPROVAL
+## DL-02 | 2026-10-26 | APPROVED 2026-12-01 (local filesystem)
 ### File Storage: Local Filesystem vs. S3-Compatible
 
 **Options**:
@@ -179,6 +179,28 @@ Remove the override when upgrading to a Boot version that manages Byte Buddy >= 
 - Doctors manage their own slots under `/doctors/me/slots` (identity from the JWT, not a path id), so a doctor can never
   address another doctor's schedule by changing a URL.
 - A slot referenced by any appointment (even a cancelled one) cannot be deleted; appointment history is never deleted.
+
+---
+
+## DL-13 | 2026-12-01 | IMPLEMENTED (M4) — review requested
+### EMR access rules, audit design and migration numbering
+
+**Decisions**:
+- **Care relationship** = the doctor has a CONFIRMED or COMPLETED appointment with the patient (PENDING does not count,
+  so booking alone does not open a patient's history to a doctor).
+- **Confidential records** are readable only by the patient and the authoring doctor; admins and other treating doctors
+  are refused (and the refusal is audited). The API contract listed ADMIN as a reader; this narrows it to
+  non-confidential records.
+- Records are created only from an appointment (patient/doctor derived server-side); only the author may edit.
+  Patients upload to their own records but cannot create records. Attachments are never deleted.
+- **Uploads**: PDF/PNG/JPEG only, verified by magic bytes, 10 MB cap (servlet limit stays 20 MB).
+- **Audit**: `@Audited` + Spring AOP aspect (as in ARCHITECTURE.md). Entries are written in `REQUIRES_NEW` so DENIED
+  attempts survive rollback; audit failures are logged and never fail the request. Not-found/validation errors are not
+  audited (nothing was disclosed). Patient-history lists record the patient id (`resource_type = PATIENT_RECORDS`).
+- **Schema deviations from DATABASE_SCHEMA.md**: EMR is `V5` (V4 was used for the admin password fix) and audit is
+  `V6` (planned as V9 with consent records; consent is deferred). `audit_logs.ip_address` is `VARCHAR(45)` not `INET`
+  and `additional_data JSONB` is replaced by an `outcome` column — both keep Hibernate `validate` and the H2 test
+  profile working. `medical_records.title` was added for list views.
 
 ---
 

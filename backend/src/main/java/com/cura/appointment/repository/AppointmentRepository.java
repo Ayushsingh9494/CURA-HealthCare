@@ -1,6 +1,8 @@
 package com.cura.appointment.repository;
 
 import com.cura.appointment.entity.Appointment;
+import com.cura.appointment.entity.AppointmentStatus;
+import java.util.Collection;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -42,4 +44,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     /** Whether any appointment (in any status, including cancelled) references the slot. */
     boolean existsBySlotId(Long slotId);
+
+    /** Whether the doctor has an appointment with the patient in one of the given statuses (care relationship). */
+    boolean existsByDoctorIdAndPatientIdAndStatusIn(Long doctorId, Long patientId, Collection<AppointmentStatus> statuses);
 }

@@ -160,7 +160,10 @@ CREATE INDEX idx_appointments_doctor_id  ON appointments(doctor_id);
 CREATE INDEX idx_appointments_status     ON appointments(status);
 ```
 
-### V4__create_emr.sql
+> **As implemented (M4)**: `V4` is the admin password fix; EMR shipped as `V5__create_emr.sql` (adds
+> `medical_records.title`) and audit as `V6__create_audit_logs.sql`. See DL-13 in DECISION_LOG.md.
+
+### V4__create_emr.sql (planned; shipped as V5)
 ```sql
 CREATE TABLE medical_records (
     id               BIGSERIAL    PRIMARY KEY,

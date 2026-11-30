@@ -158,4 +158,29 @@ Write your answers before asking for the solution.
 
 ---
 
+## M4 — Electronic Medical Records
+
+### Key Concepts
+1. **Policy object**: `RecordAccessPolicy` keeps every "who may read/edit/upload" rule in one testable class instead of
+   scattering `if` checks across services.
+2. **Relationship-based access**: doctors gain read access through a care relationship (confirmed/completed
+   appointment), not through their role alone.
+3. **AOP for cross-cutting concerns**: `@Audited` + an `@Around` aspect audits every EMR call without audit code in the
+   business logic. Aspect order matters: it runs outside `@Transactional`.
+4. **`REQUIRES_NEW` propagation**: the audit row commits independently, so a DENIED attempt is kept even though the
+   business transaction rolls back.
+5. **Never trust the client's file metadata**: content type is verified from magic bytes; stored names are UUIDs;
+   storage keys are normalised and checked against the root to stop path traversal.
+6. **Multipart uploads & streaming downloads**: `MultipartFile`, `ResponseEntity<Resource>`, `Content-Disposition`
+   with RFC 5987 `filename*`; the browser downloads via an authenticated request -> `Blob` -> object URL.
+
+### Viva-Style Questions
+1. *Why is a renamed `.exe` with `Content-Type: application/pdf` rejected? What would happen if only the extension were checked?*
+2. *Why must the audit entry for a denied read be written in a separate transaction?*
+3. *What does `Path.normalize()` + `startsWith(root)` protect against? Give an attack string.*
+4. *Why can't a doctor read a patient's history just because the patient booked (PENDING) an appointment?*
+5. *Why does the download use a Blob instead of a plain `<a href>` link?*
+
+---
+
 *This log is updated after each milestone. Answers to exercises are not written until you attempt them.*

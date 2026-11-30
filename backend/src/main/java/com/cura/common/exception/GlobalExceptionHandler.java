@@ -96,6 +96,38 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handles a request body in an unsupported format (e.g. JSON sent to a multipart upload endpoint).
+     */
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(Exception ex) {
+        return ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ErrorResponse.of("UNSUPPORTED_MEDIA_TYPE", "Content-Type is not supported for this endpoint"));
+    }
+
+    /**
+     * Handles an HTTP method the endpoint does not support (e.g. DELETE on a read-only resource).
+     */
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(Exception ex) {
+        return ResponseEntity
+            .status(HttpStatus.METHOD_NOT_ALLOWED)
+            .body(ErrorResponse.of("METHOD_NOT_ALLOWED", "HTTP method is not supported for this endpoint"));
+    }
+
+    /**
+     * Handles a missing multipart part (e.g. no {@code file}) or a missing required query parameter.
+     */
+    @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.multipart.MultipartException.class})
+    public ResponseEntity<ErrorResponse> handleMissingPart(Exception ex) {
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ErrorResponse.of("MALFORMED_REQUEST", "A required request part or parameter is missing"));
+    }
+
+    /**
      * Re-routes Spring Security's @PreAuthorize denials to a 403 instead of the catch-all 500.
      */
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)

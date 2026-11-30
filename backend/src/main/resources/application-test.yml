@@ -34,3 +34,5 @@ cura:
     secret: test-secret-key-must-be-at-least-32-characters-long-for-hmac
     access-token-expiry: 900000
     refresh-token-expiry: 7
+  file-storage:
+    upload-dir: target/test-uploads

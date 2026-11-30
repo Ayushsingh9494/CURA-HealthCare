@@ -88,6 +88,14 @@ export default function MyAppointmentsPage() {
         </div>
 
         <div className="flex flex-wrap gap-2 self-start sm:self-center">
+          {isDoctor && (a.status === 'CONFIRMED' || a.status === 'COMPLETED') && (
+            <Link
+              to={`/records/new?appointmentId=${a.id}`}
+              className={`${BTN} text-primary-700 bg-primary-50 hover:bg-primary-100 border border-primary-200`}
+            >
+              Write record
+            </Link>
+          )}
           {isDoctor && a.status === 'PENDING' && !ended && (
             <button
               type="button"

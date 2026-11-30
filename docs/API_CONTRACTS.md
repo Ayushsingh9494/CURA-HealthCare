@@ -186,15 +186,47 @@ Appointment object:
 
 ## Medical Records Endpoints
 
+All record endpoints are **Implemented (M4)**. Every call is written to `audit_logs` (SUCCESS or DENIED).
+
 | Method | Path | Auth | Roles | Description |
 |--------|------|:---:|-------|-------------|
-| GET  | `/records` | ✓ | PATIENT (own), DOCTOR (their cases) | List records |
-| POST | `/records` | ✓ | DOCTOR | Create medical record |
-| GET  | `/records/{id}` | ✓ | Owner patient, treating DOCTOR, ADMIN | Get record |
-| PUT  | `/records/{id}` | ✓ | Treating DOCTOR | Update record |
-| POST | `/records/{id}/attachments` | ✓ | DOCTOR, PATIENT (for own uploads) | Upload file |
-| GET  | `/records/{id}/attachments` | ✓ | Owner, treating DOCTOR | List attachments |
-| GET  | `/records/attachments/{attachmentId}/download` | ✓ | Authorized parties | Download file |
+| GET  | `/records` | ✓ | PATIENT (own), DOCTOR | Patient: own records. Doctor: records they wrote; `?patientId=` for a patient's history (needs a CONFIRMED/COMPLETED appointment) |
+| POST | `/records` | ✓ | DOCTOR | Create a record for one of the doctor's CONFIRMED/COMPLETED appointments |
+| GET  | `/records/{id}` | ✓ | Owner patient, authoring/treating DOCTOR, ADMIN (non-confidential) | Get record |
+| PUT  | `/records/{id}` | ✓ | Authoring DOCTOR | Replace editable fields |
+| POST | `/records/{id}/attachments` | ✓ | Owner PATIENT, authoring DOCTOR | Upload file (`multipart/form-data`) |
+| GET  | `/records/{id}/attachments` | ✓ | Anyone who can read the record | List attachments |
+| GET  | `/records/attachments/{attachmentId}/download` | ✓ | Anyone who can read the record | Stream file |
+
+### POST /records
+```json
+{ "appointmentId": 42, "title": "Cardiology follow-up", "diagnosis": "optional, max 2000",
+  "clinicalNotes": "optional, max 10000", "followUpDate": "2026-12-20", "confidential": false }
+```
+Patient and doctor are derived from the appointment. `201` record · `400` validation · `403` not the appointment's
+doctor / not a DOCTOR · `404` appointment missing · `422` appointment not CONFIRMED or COMPLETED.
+
+`PUT /records/{id}` takes the same body without `appointmentId`.
+
+Record object:
+```json
+{ "id": 3, "patientId": 13, "patientName": "Asha Smoke", "doctorId": 4, "doctorUserId": 6,
+  "doctorName": "Dr. Arjun Mehta", "specialization": "Cardiology", "appointmentId": 6,
+  "appointmentTime": "2026-12-01T04:30:00Z", "title": "...", "diagnosis": "...", "clinicalNotes": null,
+  "followUpDate": "2026-12-20", "confidential": false, "attachmentCount": 1, "createdAt": "...", "updatedAt": "..." }
+```
+
+### POST /records/{id}/attachments
+Multipart fields: `file` (required), `attachmentType` = `LAB_REPORT` | `IMAGING` | `OTHER` (default `OTHER`).
+Only PDF, PNG and JPEG up to 10 MB; the type is verified from the file's leading bytes and must match the declared type.
+- `201` — attachment metadata (`id, recordId, originalFilename, contentType, fileSizeBytes, attachmentType,
+  uploadedById, uploadedByName, uploadedAt`); the storage path is never returned
+- `400` — no `file` part · `403` — not the owner patient or authoring doctor · `415` — not multipart
+- `422` — empty, too large, disallowed type, or content does not match the declared type
+
+### GET /records/attachments/{attachmentId}/download
+`200` with the original `Content-Type`, `Content-Disposition: attachment; filename*=UTF-8''...` and
+`Cache-Control: no-store`. `403` if the caller cannot read the record, `404` if missing.
 
 ---
 
@@ -326,6 +358,7 @@ Response `201`:
 | 403 | Valid JWT but insufficient role/ownership |
 | 404 | Resource does not exist |
 | 409 | Conflict (e.g. slot already booked, email already registered) |
+| 415 | Unsupported `Content-Type` (e.g. JSON sent to a multipart endpoint) |
 | 422 | Business rule violation (e.g. cancelling an already-completed appointment) |
 | 500 | Unexpected server error — never leaks stack trace |
 

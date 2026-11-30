@@ -14,3 +14,5 @@ spring:
 cura:
   jwt:
     secret: test_secret_key_for_jwt_testing_purposes_only_min_32_characters
+  file-storage:
+    upload-dir: target/test-uploads
