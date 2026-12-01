@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { logoutUser } from '../../api/auth'
+import NotificationBell from './NotificationBell'
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore()
@@ -37,6 +38,7 @@ export default function Navbar() {
               },
               { to: '/availability', label: 'Availability', show: user?.role === 'DOCTOR' },
               { to: '/records', label: 'Records', show: user?.role === 'PATIENT' || user?.role === 'DOCTOR' },
+              { to: '/reminders', label: 'Reminders', show: user?.role === 'PATIENT' },
             ]
               .filter((l) => l.show)
               .map((l) => (
@@ -59,6 +61,7 @@ export default function Navbar() {
         <div className="flex items-center gap-4">
           {isAuthenticated ? (
             <div className="flex items-center gap-3">
+              <NotificationBell />
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-semibold text-slate-800 leading-tight">
                   {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.email}

@@ -121,7 +121,7 @@ Spring Boot 3.x supports Java 21 (LTS) officially; Java 24 works but is not yet 
 
 ---
 
-## DL-08 | 2026-10-26 | AWAITING APPROVAL
+## DL-08 | 2026-10-26 | APPROVED 2026-12-01 (mock-first, in-app inbox)
 ### Notification Delivery: Mock Only vs. Real Email via JavaMail
 
 **Options**:
@@ -218,6 +218,36 @@ Remove the override when upgrading to a Boot version that manages Byte Buddy >= 
 - Schema deviations from DATABASE_SCHEMA.md: shipped as `V7`; `ocr_status` uses NOT_REQUESTED instead of PENDING;
   added image metadata, `ocr_provider`, `ocr_error`, item `source`, `confidence`, `extracted_text`, `is_reviewed`,
   `is_excluded`, `reviewed_by/at`; immutability trigger.
+
+---
+
+## DL-15 | 2026-12-01 | IMPLEMENTED (M6) — review requested
+### Reminder scheduling and storage
+
+**Decisions**:
+- Time of day is stored as `reminder_minute` (minutes after midnight) plus an IANA `timezone`, not as SQL `TIME`:
+  `hibernate.jdbc.time_zone=UTC` shifts `TIME` values by the server's offset (found in the browser review).
+- Exactly-once delivery is enforced by the database (UNIQUE `(reminder_id, scheduled_for)`), not by in-memory state,
+  so overlapping runs, restarts or a second server cannot send twice.
+- Occurrences missed by more than `cura.reminders.catch-up-minutes` (default 5) are skipped, not sent late.
+- Linked reminders copy the medicine name and dosage from the verified prescription line; later prescription
+  corrections cannot silently change an active reminder.
+- Planned as `V6` in DATABASE_SCHEMA.md; shipped as `V8` with the notifications and deliveries tables added.
+
+---
+
+## DL-16 | 2026-12-01 | APPROVED (next milestone)
+### Replace the Gemini API with team-trained models
+
+**Decision (owner)**: Do not depend on the Gemini API. The AI/ML members train their own models:
+- **Triage**: a classifier trained on a public symptom dataset (licence to be checked) plus synthetic data,
+  predicting urgency and the right specialty. Red-flag rules stay deterministic and run before the model.
+- **Prescriptions**: open-source Tesseract OCR reads the text; a trained parser extracts medicine, dosage, frequency and
+  duration, with a confidence per line (keeps the M5 review and verification workflow unchanged).
+- **Runtime**: trained in Python (scikit-learn), exported to ONNX, executed inside the Spring Boot backend with
+  ONNX Runtime, behind the existing provider interfaces. No separate Python service.
+- **Data**: public dataset plus synthetic data only; no real patient data.
+- The Gemini provider stays in the code until its replacement is tested, then is removed.
 
 ---
 

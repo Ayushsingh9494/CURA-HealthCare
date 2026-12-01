@@ -239,7 +239,11 @@ CREATE TABLE prescription_items (
 CREATE INDEX idx_presc_items_prescription_id ON prescription_items(prescription_id);
 ```
 
-### V6__create_medication_reminders.sql
+> **As implemented (M6)**: shipped as `V8__create_medication_reminders.sql`; the time is stored as
+> `reminder_minute` (INTEGER, minutes after midnight) with a `timezone` column, plus `notifications` and
+> `reminder_deliveries` tables. See DL-15.
+
+### V6__create_medication_reminders.sql (planned; shipped as V8)
 ```sql
 CREATE TABLE medication_reminders (
     id                   BIGSERIAL    PRIMARY KEY,

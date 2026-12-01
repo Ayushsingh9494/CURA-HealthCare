@@ -9,7 +9,7 @@
 | M3 | Doctor & Appointments | Doctor directory, slots, booking, conflict prevention | Planned |
 | M4 | Medical Records | EMR creation, file uploads, access controls, audit logging | Implemented and tested |
 | M5 | Prescriptions & OCR | Image upload, Gemini OCR, structured extraction, verification workflow | Implemented and tested |
-| M6 | Medication Reminders | Reminder CRUD, scheduling, mock notification delivery | Planned |
+| M6 | Medication Reminders | Reminder CRUD, scheduling, mock notification delivery | Implemented and tested |
 | M7 | Triage | Symptom intake, deterministic red-flag rules, optional AI guidance | Planned |
 | M8 | Emergency SOS | SOS endpoint, PostGIS responder proximity, assignment, simulated dispatch | Planned |
 | M9 | Video Consultations | WebRTC room creation, appointment-linked video sessions | Planned |
@@ -135,13 +135,13 @@ CURA/
 **Goal**: Patients can set medication reminders; a mock notifier fires and logs them.
 
 ### Acceptance Criteria
-- [ ] Reminder CRUD endpoints functional.
-- [ ] Reminders can be linked to a `prescription_item_id` or standalone.
-- [ ] Spring `@Scheduled` job runs every minute and checks for due reminders.
-- [ ] `MockNotificationProvider` logs reminder delivery; real provider is a drop-in replacement.
-- [ ] Deactivated or expired reminders are not triggered.
-- [ ] Tests: scheduler unit test with mock clock, notification provider mock.
-- [ ] Flyway migration `V6` completed.
+- [x] Reminder CRUD endpoints functional.
+- [x] Reminders can be linked to a `prescription_item_id` or standalone.
+- [x] Spring `@Scheduled` job runs every minute and checks for due reminders.
+- [x] `MockNotificationProvider` logs reminder delivery; real provider is a drop-in replacement.
+- [x] Deactivated or expired reminders are not triggered.
+- [x] Tests: scheduler unit test with mock clock, notification provider mock.
+- [x] Flyway migration completed (`V8__create_medication_reminders.sql`).
 
 ---
 

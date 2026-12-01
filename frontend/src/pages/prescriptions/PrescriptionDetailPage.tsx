@@ -275,6 +275,13 @@ export default function PrescriptionDetailPage() {
                               <p className="text-[11px] text-slate-400 mt-0.5">Originally read: {i.extractedText}</p>
                             )}
                           </div>
+                          {user?.role === 'PATIENT' && p.verificationStatus === 'VERIFIED' && !i.excluded && (
+                            <Link
+                              to={`/reminders?itemId=${i.id}&name=${encodeURIComponent(i.medicineName)}${i.dosage ? `&dosage=${encodeURIComponent(i.dosage)}` : ''}`}
+                              className="shrink-0 self-start px-2.5 py-1 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200">
+                              Remind me
+                            </Link>
+                          )}
                           {canEdit && editing === null && (
                             <div className="flex gap-1.5 shrink-0">
                               {needsReview && (

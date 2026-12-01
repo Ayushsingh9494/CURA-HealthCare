@@ -3,6 +3,10 @@ package com.cura.prescription.ocr;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
+import org.springframework.boot.autoconfigure.web.client.RestClientAutoConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -95,6 +99,19 @@ class GeminiOcrProviderTest {
         GeminiOcrProvider noKey = new GeminiOcrProvider(RestClient.builder().build(), mapper, "", "gemini-2.5-flash");
         OcrException e = assertThrows(OcrException.class, () -> noKey.extract(PNG, "image/png"));
         assertTrue(e.getMessage().contains("not configured"));
+    }
+
+    @Test
+    void springCanCreateTheGeminiBeanWhenSelected() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, RestClientAutoConfiguration.class))
+                .withUserConfiguration(GeminiOcrProvider.class, MockOcrProvider.class)
+                .withPropertyValues("cura.ai.provider=gemini", "cura.ai.gemini.api-key=test-key")
+                .run(ctx -> {
+                    assertNull(ctx.getStartupFailure(), () -> String.valueOf(ctx.getStartupFailure()));
+                    assertEquals(1, ctx.getBeansOfType(OcrProvider.class).size(), "exactly one provider is active");
+                    assertEquals("gemini:gemini-2.5-flash", ctx.getBean(OcrProvider.class).name());
+                });
     }
 
     @Test

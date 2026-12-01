@@ -104,7 +104,13 @@ cura:
       confidence-threshold: ${OCR_CONFIDENCE_THRESHOLD:0.75}
 
   notification:
-    provider: ${NOTIFICATION_PROVIDER:mock}  # 'email' | 'mock'
+    provider: ${NOTIFICATION_PROVIDER:mock}  # 'mock' (in-app inbox); real providers are drop-in replacements
+
+  reminders:
+    scheduler:
+      enabled: ${REMINDER_SCHEDULER_ENABLED:true}   # checks for due reminders every minute
+    # Occurrences missed by more than this (e.g. server was down) are skipped, not sent late
+    catch-up-minutes: ${REMINDER_CATCH_UP_MINUTES:5}
 
   jwt:
     # Placeholders — actual values must be set via env vars in all environments

@@ -204,4 +204,24 @@ Write your answers before asking for the solution.
 
 ---
 
+## M6 — Medication Reminders
+
+### Key Concepts
+1. **`@Scheduled` with an injectable `Clock`**: the job is a thin trigger; the logic takes "now" from a clock, so tests
+   cover midnight, weekdays and time zones deterministically.
+2. **Idempotency through the database**: claim-then-send with a unique constraint is safe across restarts and
+   multiple servers; an in-memory "already sent" set is not.
+3. **Wall-clock time vs instants**: a reminder is "21:30 in Asia/Kolkata", not a UTC instant; converting at the
+   wrong layer (here, the JDBC driver) silently moves it. Store what the user meant, convert when computing occurrences.
+4. **Failure isolation**: one short transaction per occurrence, so one failing notification does not roll back others.
+5. **Polling UI**: the bell refreshes the unread count every 30 s with TanStack Query `refetchInterval`.
+
+### Viva-Style Questions
+1. *Why can't an in-memory flag guarantee a reminder is sent once? What does the unique constraint add?*
+2. *A reminder is set for 21:30 IST and the server runs in UTC. Walk through how CURA decides when to fire it.*
+3. *Why skip a reminder missed by 2 hours instead of sending it late?*
+4. *Why does a linked reminder copy the medicine name instead of reading it from the prescription every time?*
+
+---
+
 *This log is updated after each milestone. Answers to exercises are not written until you attempt them.*

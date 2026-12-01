@@ -36,3 +36,6 @@ cura:
     refresh-token-expiry: 7
   file-storage:
     upload-dir: target/test-uploads
+  reminders:
+    scheduler:
+      enabled: false   # tests drive ReminderDispatchService directly with a fixed clock

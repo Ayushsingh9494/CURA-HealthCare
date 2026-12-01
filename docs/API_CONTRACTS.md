@@ -265,12 +265,29 @@ confidence, confidenceFlagged, extractedText (immutable OCR snapshot), reviewed,
 
 ## Medication Reminder Endpoints
 
+All reminder and notification endpoints are **Implemented (M6)**.
+
 | Method | Path | Auth | Roles | Description |
 |--------|------|:---:|-------|-------------|
-| GET  | `/reminders` | ✓ | PATIENT | List own reminders |
-| POST | `/reminders` | ✓ | PATIENT | Create reminder |
-| PUT  | `/reminders/{id}` | ✓ | Owner | Update reminder |
-| DELETE | `/reminders/{id}` | ✓ | Owner | Deactivate reminder |
+| GET  | `/reminders` | ✓ | PATIENT | Own reminders, active first, with `nextDueAt` and `lastSentAt` |
+| POST | `/reminders` | ✓ | PATIENT | Create (standalone, or from a line on own VERIFIED prescription) |
+| PUT  | `/reminders/{id}` | ✓ | Owner | Update schedule, text and `active`; a prescription link cannot change |
+| DELETE | `/reminders/{id}` | ✓ | Owner | Deactivate (kept for history) |
+| GET  | `/notifications` | ✓ | Any | Own in-app notifications, newest first (max 50) |
+| GET  | `/notifications/unread-count` | ✓ | Any | `{ "count": n }` |
+| PUT  | `/notifications/{id}/read` | ✓ | Owner | Mark one read (idempotent) |
+| PUT  | `/notifications/read-all` | ✓ | Any | Mark all own notifications read |
+
+### POST /reminders
+```json
+{ "prescriptionItemId": 30, "medicineName": "Vitamin D", "dosage": "1 tablet", "instructions": "after food",
+  "reminderTime": "21:30", "daysOfWeek": ["MONDAY", "THURSDAY"], "timezone": "Asia/Kolkata",
+  "startDate": "2026-12-02", "endDate": null }
+```
+`reminderTime` is required. Either `prescriptionItemId` (name and dosage copied from the verified line) or
+`medicineName`. Empty `daysOfWeek` = every day; `timezone` defaults to Asia/Kolkata; `startDate` to today in that zone.
+- `201` reminder · `400` validation (missing time, unknown weekday) · `403` another patient's prescription or reminder
+- `404` prescription line missing · `422` prescription not VERIFIED, line excluded, unknown zone, end before start
 
 ---
 

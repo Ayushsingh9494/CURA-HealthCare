@@ -1,6 +1,6 @@
 # CURA — Progress Log
 
-## Current Phase: Milestone 5 Complete ✅
+## Current Phase: Milestone 6 Complete ✅
 
 ---
 
@@ -14,11 +14,53 @@
 | M3 — Doctor & Appointments | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M4 — Medical Records | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M5 — Prescriptions & OCR | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
-| M6 — Medication Reminders | ⏳ Planned | — | — |
+| M6 — Medication Reminders | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M7 — Triage | ⏳ Planned | — | — |
 | M8 — Emergency SOS | ⏳ Planned | — | — |
 | M9 — Video Consultations | ⏳ Planned | — | — |
 | M10 — Integration & Demo | ⏳ Planned | — | — |
+
+---
+
+## M6 — Medication Reminders (2026-12-01)
+
+Owner approved M6 with mock-first notifications (DL-08).
+
+### What changed
+- Flyway `V8__create_medication_reminders.sql`: `notifications` (in-app inbox), `medication_reminders`,
+  `reminder_deliveries` with UNIQUE `(reminder_id, scheduled_for)` so an occurrence can fire only once.
+- `com.cura.notification`: `NotificationProvider` interface, `MockNotificationProvider` (stores an in-app notification,
+  logs ids only), `NotificationService`, `NotificationController` (`/api/v1/notifications`, unread count, mark read).
+- `com.cura.medication`: `MedicationReminder` (time of day, weekdays, IANA time zone, start/end date, active),
+  `ReminderService` (CRUD; a linked reminder needs a line on the patient's own VERIFIED prescription and copies its
+  name and dosage), `ReminderDispatchService` + `ReminderScheduler` (`@Scheduled`, every minute, injectable clock).
+- Scheduler rules: an occurrence is due in `(now - 5 min, now]` in the reminder's own zone; older ones are skipped,
+  not sent late; inactive, ended, not-yet-started and wrong-weekday reminders never fire; one failure never blocks
+  the others (separate short transactions per occurrence).
+- Frontend: `/reminders` (patient: create, edit, turn off/on, next due, last sent), "Remind me" on verified
+  prescription lines, notification bell with unread badge (refreshed every 30 s) in the navbar for every role.
+
+### Tests
+- 276 backend tests pass, 46 new: `ReminderDispatchServiceTest` (11), `ReminderServiceTest` (13),
+  `ReminderControllerTest` (14, reminders + notifications), `NotificationServiceTest` (7), plus 1 Gemini bean test.
+- Browser review against the real backend, PostgreSQL and the real per-minute scheduler: 16/16 checks; the reminder
+  set two minutes ahead was delivered exactly once at its minute and appeared in the bell. Review data deleted.
+
+### Bugs found and fixed during the review
+- **Reminder time shifted by the server time zone.** `hibernate.jdbc.time_zone=UTC` (right for timestamps) also
+  converts SQL `TIME` values: 21:49 IST was stored as 16:19 and would fire 5.5 h early on a UTC server.
+  The time is now stored as `reminder_minute` (minutes after midnight, INTEGER), which is never converted.
+  V8 had not been committed, so it was corrected in place and re-applied on the local database (it held only test data).
+- **`GeminiOcrProvider` could not be created by Spring** (two constructors, none marked `@Autowired`); only visible with
+  `AI_PROVIDER=gemini`. Fixed, with a test that builds the bean as Spring does.
+
+### Known limitations
+- Notifications are in-app only (no SMS, email or push).
+- A reminder missed by more than 5 minutes (server down) is skipped rather than sent late.
+
+### Next milestone (approved 2026-12-01)
+Replace Gemini with models the team trains: a triage model (symptoms -> urgency, specialty) and Tesseract OCR plus a
+trained prescription-line parser, trained in Python, exported to ONNX and run inside the Java backend. See DL-16.
 
 ---
 
@@ -222,8 +264,8 @@ All M4 criteria in `IMPLEMENTATION_ROADMAP.md` are met.
 | OCR extraction (Gemini) | prescription | Mocked or simulated (mock default; Gemini implemented, tested with mocked HTTP only) |
 | Doctor verification workflow | prescription | Implemented and tested |
 | Generic medicine comparison | prescription | Partially implemented (generic name lookup from a small synthetic list) |
-| Medication reminders | medication | Planned |
-| Mock notification delivery | notification | Planned |
+| Medication reminders | medication | Implemented and tested |
+| Mock notification delivery | notification | Mocked or simulated (in-app inbox) |
 | Deterministic red-flag rules | triage | Planned |
 | AI-assisted triage guidance | triage | Planned |
 | Emergency SOS | emergency | Planned |
