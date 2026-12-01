@@ -1,0 +1,21 @@
+{
+  "version": "red-flags-1.0",
+  "note": "Deterministic emergency rules. A rule fires when ALL of its questions are answered yes; any firing rule makes the result EMERGENCY before the model is consulted. Questions are DDXPlus yes/no question codes. Clinically plausible signs only; reviewed against DDXPlus test patients (see ml/reports/triage-evaluation.md).",
+  "screeningQuestions": ["E_159", "E_194", "E_151", "E_42", "E_67", "E_106", "E_73", "E_178", "E_105"],
+  "rules": [
+    {"id": "R1", "name": "Lost consciousness", "allOf": ["E_159"],
+     "message": "You reported losing consciousness."},
+    {"id": "R2", "name": "High-pitched breathing (stridor)", "allOf": ["E_194"],
+     "message": "A high-pitched sound when breathing in can mean the airway is narrowing."},
+    {"id": "R3", "name": "Swelling after allergen contact", "allOf": ["E_151", "E_42"],
+     "message": "Swelling after contact with something you are allergic to can be a severe allergic reaction."},
+    {"id": "R4", "name": "Night breathlessness with heart failure", "allOf": ["E_67", "E_106"],
+     "message": "Waking up breathless when you have heart failure can mean fluid on the lungs."},
+    {"id": "R5", "name": "Ebola contact", "allOf": ["E_73"],
+     "message": "Recent contact with an Ebola case needs immediate assessment and isolation."},
+    {"id": "R6", "name": "Unusual bleeding or bruising", "allOf": ["E_178"],
+     "message": "Unexplained bleeding or bruising needs urgent assessment."},
+    {"id": "R7", "name": "Pain with heart attack or angina history", "allOf": ["E_53", "E_105"],
+     "message": "Pain in someone who has had a heart attack or angina must be checked immediately."}
+  ]
+}

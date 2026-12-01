@@ -54,3 +54,9 @@ Desktop.ini
 
 # ── Spring Boot DevTools ───────────────────────────────────
 .spring-boot-devtools.properties
+
+# ── ML workspace (training data and Python env stay local) ──
+ml/.venv/
+ml/data/
+ml/reports/*.json
+__pycache__/

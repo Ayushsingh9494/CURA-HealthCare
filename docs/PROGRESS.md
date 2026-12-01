@@ -22,6 +22,21 @@
 
 ---
 
+## Triage model training (2026-12-01) — training complete, app integration pending
+
+Gemini replaced by a team-trained model (DL-16). See `ml/README.md` and `ml/reports/triage-evaluation.md`.
+
+- Dataset: DDXPlus (synthetic, CC BY 4.0), 1.3 M patients, 49 conditions, severity 1-5.
+- Model: logistic regression, 217 features (sex, age, 208 yes/no questions as +1 / -1 / 0 not asked), exported to
+  ONNX (55 KB); ONNX output matches scikit-learn to 1.8e-6.
+- Test results (134,529 unseen patients): with all follow-ups answered, 99.7% of emergencies caught, 0.5% under-triage.
+- Seven deterministic red-flag rules (`red-flags.json`): 89% of emergencies alone, 7.1% false alarms.
+- Short adaptive interview (~14 questions, rules + model): ~91% of emergencies caught, ~4% under-triage.
+- **Not done yet:** backend loading of the model (ONNX Runtime), triage API and chat screen; improving the short
+  interview (retrain on interview-shaped data, pain-location questions, calibration).
+
+---
+
 ## M6 — Medication Reminders (2026-12-01)
 
 Owner approved M6 with mock-first notifications (DL-08).

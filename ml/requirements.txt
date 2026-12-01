@@ -1,0 +1,8 @@
+# CURA ML workspace: triage model training and export.
+# Install into a local venv:  python -m venv ml/.venv && ml/.venv/Scripts/pip install -r ml/requirements.txt
+numpy>=2.1
+pandas>=2.2
+scikit-learn>=1.5,<1.8
+skl2onnx>=1.18
+onnx>=1.17
+onnxruntime>=1.20
