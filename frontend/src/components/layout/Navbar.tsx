@@ -39,6 +39,7 @@ export default function Navbar() {
               { to: '/availability', label: 'Availability', show: user?.role === 'DOCTOR' },
               { to: '/records', label: 'Records', show: user?.role === 'PATIENT' || user?.role === 'DOCTOR' },
               { to: '/reminders', label: 'Reminders', show: user?.role === 'PATIENT' },
+              { to: '/triage', label: 'Symptom check', show: user?.role === 'PATIENT' },
             ]
               .filter((l) => l.show)
               .map((l) => (

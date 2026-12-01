@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchDoctors } from '../../api/doctors'
 import { SPECIALIZATIONS, type Doctor } from '../../types/doctor'
@@ -64,7 +64,8 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
 
 export default function DoctorDirectoryPage() {
   const [name, setName] = useState('')
-  const [specialization, setSpecialization] = useState('')
+  const [params] = useSearchParams()
+  const [specialization, setSpecialization] = useState(params.get('specialization') ?? '')
   const [videoOnly, setVideoOnly] = useState(false)
   const debouncedName = useDebounced(name.trim())
 

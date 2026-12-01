@@ -10,7 +10,7 @@
 | M4 | Medical Records | EMR creation, file uploads, access controls, audit logging | Implemented and tested |
 | M5 | Prescriptions & OCR | Image upload, Gemini OCR, structured extraction, verification workflow | Implemented and tested |
 | M6 | Medication Reminders | Reminder CRUD, scheduling, mock notification delivery | Implemented and tested |
-| M7 | Triage | Symptom intake, deterministic red-flag rules, optional AI guidance | Planned |
+| M7 | Triage | Symptom intake, deterministic red-flag rules, optional AI guidance | Implemented and tested (team-trained model) |
 | M8 | Emergency SOS | SOS endpoint, PostGIS responder proximity, assignment, simulated dispatch | Planned |
 | M9 | Video Consultations | WebRTC room creation, appointment-linked video sessions | Planned |
 | M10 | Integration & Demo | E2E tests, security review, Docker deployment, capstone documentation | Planned |

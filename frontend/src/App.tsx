@@ -15,6 +15,7 @@ import RecordDetailPage from './pages/records/RecordDetailPage'
 import NewRecordPage from './pages/records/NewRecordPage'
 import PrescriptionDetailPage from './pages/prescriptions/PrescriptionDetailPage'
 import RemindersPage from './pages/reminders/RemindersPage'
+import TriagePage from './pages/triage/TriagePage'
 import { useAuthStore } from './store/authStore'
 
 function LandingHome() {
@@ -160,6 +161,7 @@ function App() {
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['PATIENT']} />}>
               <Route path="/reminders" element={<RemindersPage />} />
+              <Route path="/triage" element={<TriagePage />} />
             </Route>
             <Route element={<ProtectedRoute allowedRoles={['DOCTOR']} />}>
               <Route path="/availability" element={<ManageAvailabilityPage />} />

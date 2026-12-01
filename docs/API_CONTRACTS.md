@@ -299,7 +299,21 @@ All reminder and notification endpoints are **Implemented (M6)**.
 | GET  | `/triage/sessions/{id}` | ✓ | Owner, DOCTOR, ADMIN | Get triage session result |
 | GET  | `/triage/sessions` | ✓ | PATIENT (own), ADMIN | List triage sessions |
 
-### POST /triage/sessions
+**As implemented (M7)** — team-trained model, PATIENT only, every call audited:
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET  | `/triage/complaints` | The 30 most common main complaints `{code, text}` |
+| POST | `/triage/sessions` | `{ "age": 34, "sex": "F", "complaintCode": "E_201" }` -> session with the first question (201) |
+| POST | `/triage/sessions/{id}/answers` | `{ "questionCode": "E_159", "answer": false }` -> next question or the result; 409 if not the current question; 422 if completed |
+| GET  | `/triage/sessions/{id}` | One own session |
+| GET  | `/triage/sessions` | Own 20 most recent sessions |
+
+A session has either `question {code, text, number, screening}` or `result {urgency (EMERGENCY / URGENT / SEE_DOCTOR),
+headline, advice, specialty, redFlag, disclaimer, modelVersion}`. The predicted condition is never returned.
+`disclaimer` is always "This is AI-assisted guidance and NOT a validated medical diagnosis."
+
+### POST /triage/sessions (originally planned shape)
 Request:
 ```json
 {

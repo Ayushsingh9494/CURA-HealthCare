@@ -1,6 +1,6 @@
 # CURA — Progress Log
 
-## Current Phase: Milestone 6 Complete ✅
+## Current Phase: Milestone 7 (AI triage) Complete ✅
 
 ---
 
@@ -15,14 +15,14 @@
 | M4 — Medical Records | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M5 — Prescriptions & OCR | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M6 — Medication Reminders | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
-| M7 — Triage | ⏳ Planned | — | — |
+| M7 — Triage | ✅ Implemented and tested | 2026-12-01 | 2026-12-01 |
 | M8 — Emergency SOS | ⏳ Planned | — | — |
 | M9 — Video Consultations | ⏳ Planned | — | — |
 | M10 — Integration & Demo | ⏳ Planned | — | — |
 
 ---
 
-## Triage model training (2026-12-01) — training complete, app integration pending
+## M7 — AI Triage with the team-trained model (2026-12-01)
 
 Gemini replaced by a team-trained model (DL-16). See `ml/README.md` and `ml/reports/triage-evaluation.md`.
 
@@ -32,8 +32,21 @@ Gemini replaced by a team-trained model (DL-16). See `ml/README.md` and `ml/repo
 - Test results (134,529 unseen patients): with all follow-ups answered, 99.7% of emergencies caught, 0.5% under-triage.
 - Seven deterministic red-flag rules (`red-flags.json`): 89% of emergencies alone, 7.1% false alarms.
 - Short adaptive interview (~14 questions, rules + model): ~91% of emergencies caught, ~4% under-triage.
-- **Not done yet:** backend loading of the model (ONNX Runtime), triage API and chat screen; improving the short
-  interview (retrain on interview-shaped data, pain-location questions, calibration).
+- **Connected to the app:**
+  - Flyway `V9__create_triage_sessions.sql` (answers as JSON, urgency, specialty, red-flag rule, model version;
+    the predicted condition is never stored).
+  - `com.cura.triage`: `TriageModel` loads the ONNX model with ONNX Runtime 1.17.3; `TriageEngine` is a Java port of
+    `ml/scripts/simulate_interview.py` (red-flag screening first, then adaptive questions, 12-25 questions, never
+    "self-care"); `TriageService` + `TriageController` (`/api/v1/triage`, PATIENT only, audited).
+  - Frontend: patient "Symptom check" page (age, sex, main complaint, yes/no questions, result with the disclaimer,
+    red-flag reason, and a link to doctors of the suggested specialty; emergencies show the 112 instruction instead).
+- Tests: 299 backend tests pass, 23 new (`TriageEngineTest` 7, including a **Java vs Python parity test** of the
+  model's probabilities; `TriageServiceTest` 8; `TriageControllerTest` 8). Browser review: 10/10 checks.
+- Fix during integration: ONNX Runtime 1.32 crashed the JVM on Windows (needs msvcp140 >= 14.40; the JDK ships and
+  loads 14.36). Pinned to 1.17.3, which supports this model (IR 8, opset 17).
+- Known limitations: in a short interview ~91% of emergencies are caught and ~4% of patients are under-triaged
+  (simulation on synthetic data); improving this is the AI/ML members' next task. Sex options are F/M only because
+  the training data has only those values.
 
 ---
 
@@ -281,8 +294,8 @@ All M4 criteria in `IMPLEMENTATION_ROADMAP.md` are met.
 | Generic medicine comparison | prescription | Partially implemented (generic name lookup from a small synthetic list) |
 | Medication reminders | medication | Implemented and tested |
 | Mock notification delivery | notification | Mocked or simulated (in-app inbox) |
-| Deterministic red-flag rules | triage | Planned |
-| AI-assisted triage guidance | triage | Planned |
+| Deterministic red-flag rules | triage | Implemented and tested |
+| AI-assisted triage guidance | triage | Implemented and tested (team-trained model, synthetic data) |
 | Emergency SOS | emergency | Planned |
 | PostGIS responder proximity search | emergency | Planned |
 | Simulated responder assignment | emergency | Planned |

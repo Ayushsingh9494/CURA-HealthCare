@@ -251,6 +251,20 @@ Remove the override when upgrading to a Boot version that manages Byte Buddy >= 
 
 ---
 
+## DL-17 | 2026-12-01 | IMPLEMENTED (M7) — review requested
+### Triage interview and model runtime
+
+**Decisions**:
+- Red-flag rules (`red-flags.json`, 7 rules, 9 screening questions) are asked first and override the model.
+- The chatbot never returns SELF_CARE: the least urgent answer is "book a doctor's appointment".
+- The interview asks 12-25 questions; after 12 it stops once the probability of anything more urgent than the
+  current answer is below 1%.
+- Only urgency, specialty, red-flag reason and the disclaimer are shown; the predicted condition is never stored or shown.
+- ONNX Runtime pinned to 1.17.3: newer Windows builds crash with the msvcp140 the JDK ships (see PROGRESS M7).
+- Sex is F/M only, a limitation of the DDXPlus training data, stated on the page.
+
+---
+
 ## Resolved Decisions
 
 *(None yet — all are awaiting initial approval.)*

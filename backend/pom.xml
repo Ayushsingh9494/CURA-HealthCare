@@ -58,6 +58,15 @@
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
+    <!-- ── ONNX Runtime: runs the team-trained triage model (ml/) ── -->
+    <dependency>
+      <groupId>com.microsoft.onnxruntime</groupId>
+      <artifactId>onnxruntime</artifactId>
+      <!-- 1.17.3, not newer: later Windows builds need msvcp140 >= 14.40 and crash with the older copy that the
+           JDK ships (14.36) and loads first. The model only uses LinearClassifier/Normalizer (IR 8, opset 17). -->
+      <version>1.17.3</version>
+    </dependency>
+
     <!-- ── AOP (audit aspect) ───────────────────────────────────── -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
